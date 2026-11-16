@@ -3,25 +3,55 @@ import { useNavigate } from 'react-router-dom';
 import { Trophy, LogIn, Key, Sparkles, Download, CheckCircle2, Loader2 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
+const projectFiles: { items: { path: string; content: string }[] } = { items: [] };
+
 export default function Landing() {
   const [roomCode, setRoomCode] = useState('');
   const [isZipping, setIsZipping] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const navigate = useNavigate();
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     setIsZipping(true);
-    const link = document.createElement('a');
-    link.href = '/api/download-zip';
-    link.download = 'cerdas-cermat-app.zip';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setDownloadSuccess(true);
-    setTimeout(() => {
-      setDownloadSuccess(false);
+    try {
+      const res = await fetch('/api/download-zip');
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('zip')) {
+        const blob = await res.blob();
+        if (blob.size > 0) {
+          const { saveAs } = await import('file-saver');
+          saveAs(blob, 'cerdas-cermat-app.zip');
+          setDownloadSuccess(true);
+          setTimeout(() => setDownloadSuccess(false), 3000);
+          return;
+        }
+      }
+
+      if (projectFiles.items.length > 0) {
+        const JSZip = (await import('jszip')).default;
+        const { saveAs } = await import('file-saver');
+        const zip = new JSZip();
+        for (const item of projectFiles.items) {
+          zip.file(item.path, item.content);
+        }
+        const zipBlob = await zip.generateAsync({
+          type: 'blob',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 6 }
+        });
+        saveAs(zipBlob, 'cerdas-cermat-app.zip');
+        setDownloadSuccess(true);
+        setTimeout(() => setDownloadSuccess(false), 3000);
+        return;
+      }
+
+      window.location.href = '/api/download-zip';
+    } catch (err) {
+      console.error('Download error:', err);
+      window.location.href = '/api/download-zip';
+    } finally {
       setIsZipping(false);
-    }, 3000);
+    }
   };
 
   const handleJoin = (e: React.FormEvent) => {

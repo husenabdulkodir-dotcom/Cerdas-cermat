@@ -1,5 +1,7 @@
 import express from 'express';
 import path from 'path';
+import fs from 'fs';
+import JSZip from 'jszip';
 import { createServer as createViteServer } from 'vite';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
@@ -16,17 +18,47 @@ async function startServer() {
     }
   });
 
-  // Dedicated endpoint for downloading source code zip (must be registered before Vite middleware)
-  app.get('/api/download-zip', (req, res) => {
-    const zipPath = path.join(process.cwd(), 'public', 'cerdas-cermat-app.zip');
-    res.download(zipPath, 'cerdas-cermat-app.zip', (err) => {
-      if (err) {
-        console.error('Error downloading zip:', err);
-        if (!res.headersSent) {
-          res.status(500).send('Gagal mengunduh file zip');
+  // Dedicated endpoint for downloading source code zip (packages live workspace files on the fly)
+  app.get('/api/download-zip', async (req, res) => {
+    try {
+      const zip = new JSZip();
+      const rootDir = process.cwd();
+
+      function addDirToZip(dirPath: string) {
+        const items = fs.readdirSync(dirPath);
+        for (const item of items) {
+          if (item === 'node_modules' || item === 'dist' || item === '.git' || item === '.aistudio' || item === 'bun.lock') continue;
+          const fullPath = path.join(dirPath, item);
+          const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
+          const stat = fs.statSync(fullPath);
+          if (stat.isDirectory()) {
+            addDirToZip(fullPath);
+          } else if (stat.isFile()) {
+            if (item.endsWith('.zip')) continue;
+            const content = fs.readFileSync(fullPath);
+            zip.file(relPath, content);
+          }
         }
       }
-    });
+
+      addDirToZip(rootDir);
+
+      const buffer = await zip.generateAsync({
+        type: 'nodebuffer',
+        compression: 'DEFLATE',
+        compressionOptions: { level: 6 }
+      });
+
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', 'attachment; filename="cerdas-cermat-app.zip"');
+      res.setHeader('Content-Length', buffer.length.toString());
+      res.send(buffer);
+    } catch (err) {
+      console.error('Error generating live zip:', err);
+      if (!res.headersSent) {
+        res.status(500).send('Gagal mengunduh file zip');
+      }
+    }
   });
 
   const generateDefaultState = () => ({
