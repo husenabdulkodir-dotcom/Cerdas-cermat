@@ -1,6 +1,7 @@
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
 import JSZip from 'jszip';
 import { createServer as createViteServer } from 'vite';
 import { createServer } from 'http';
@@ -8,7 +9,15 @@ import { Server } from 'socket.io';
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
+
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+  });
   
   const httpServer = createServer(app);
   const io = new Server(httpServer, { maxHttpBufferSize: 1e7, 
@@ -742,14 +751,14 @@ async function startServer() {
     
     let foundLan = false;
     try {
-      const os = require('os');
       const interfaces = os.networkInterfaces();
       for (const devName in interfaces) {
         const iface = interfaces[devName];
         if (!iface) continue;
         for (const alias of iface) {
           // In Node.js, family can be 'IPv4' or number 4
-          const isIpv4 = alias.family === 'IPv4' || alias.family === 4;
+          const familyStr = String(alias.family);
+          const isIpv4 = familyStr === 'IPv4' || familyStr === '4';
           if (isIpv4 && !alias.internal) {
             console.log(`- Akses Perangkat Lain (HP/Laptop Lain): http://${alias.address}:${PORT}`);
             foundLan = true;

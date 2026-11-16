@@ -7,6 +7,7 @@ import { Bell, Trophy, Flame, Volume2, VolumeX, Sparkles, ArrowLeft } from 'luci
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { playBuzzerSound, playCorrectSound, playWrongSound } from '../lib/audio';
+import ConnectionWarning from '../components/ConnectionWarning';
 
 const REACTION_EMOJIS = [
   { emoji: '🔥', label: 'Semangat' },
@@ -78,8 +79,10 @@ export default function GroupView() {
 
   if (!gameState) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="animate-pulse text-xl text-slate-500 font-medium">Menyambungkan...</div>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center">
+        <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-3" />
+        <div className="text-lg text-slate-600 font-semibold">Menyambungkan…</div>
+        <ConnectionWarning />
       </div>
     );
   }

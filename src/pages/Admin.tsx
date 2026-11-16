@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { cn, compressImage, formatImageUrl } from '../lib/utils';
 import SpinWheel from '../components/SpinWheel';
+import ConnectionWarning from '../components/ConnectionWarning';
 import { DEFAULT_QUESTIONS } from '../data/defaultQuestions';
 
 export default function Admin() {
@@ -128,7 +129,15 @@ export default function Admin() {
     };
   }, [roomId]);
 
-  if (!gameState) return <div className="p-8 text-slate-500">Menyambungkan ke server...</div>;
+  if (!gameState) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 p-6 text-center">
+        <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-slate-600 font-semibold">Menyambungkan ke server…</p>
+        <ConnectionWarning />
+      </div>
+    );
+  }
 
   const { groups, questions, activeQuestion, timer, isTimerRunning, buzzerEnabled, buzzedGroupId, spinWheelResult, customCategories, usedQuestionIds = [] } = gameState;
 

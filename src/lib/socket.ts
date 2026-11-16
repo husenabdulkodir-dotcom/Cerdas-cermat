@@ -1,13 +1,13 @@
 import { io } from 'socket.io-client';
 
-// Ultra-low latency configuration:
-// Prioritizes direct WebSocket for sub-5ms local network response time
-export const socket = io({
+const socketUrl = import.meta.env.VITE_SOCKET_URL?.trim() || undefined;
+
+// Supports both same-origin local/Node servers and separate cloud backend URL via VITE_SOCKET_URL
+export const socket = io(socketUrl, {
   path: '/socket.io/',
-  transports: ['websocket', 'polling'],
+  transports: ['polling', 'websocket'],
   reconnection: true,
   reconnectionAttempts: Infinity,
   reconnectionDelay: 500,
   timeout: 10000,
 });
-

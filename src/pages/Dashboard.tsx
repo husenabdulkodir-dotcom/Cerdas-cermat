@@ -22,6 +22,7 @@ import CelebrationEffects from '../components/CelebrationEffects';
 import AudioVisualizer from '../components/AudioVisualizer';
 import PodiumView from '../components/PodiumView';
 import EnvelopeSelector from '../components/EnvelopeSelector';
+import ConnectionWarning from '../components/ConnectionWarning';
 import {
   BarChart,
   Bar,
@@ -280,11 +281,12 @@ export default function Dashboard() {
 
   if (!gameState) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#070B12] text-white">
+      <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#070B12] text-white p-4">
         <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-4" />
         <p className="font-display text-lg font-bold tracking-wider text-emerald-400">
           Menghubungkan ke Layar Panggung…
         </p>
+        <ConnectionWarning dark />
       </div>
     );
   }

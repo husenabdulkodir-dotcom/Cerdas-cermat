@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Trophy, Settings, Users, LogOut, Bell } from 'lucide-react';
 import { socket } from '../lib/socket';
 import { GameState } from '../types';
+import ConnectionWarning from '../components/ConnectionWarning';
 
 export default function Home() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -48,6 +49,7 @@ export default function Home() {
             <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Ruangan:</span>
             <span className="px-3 py-1 bg-slate-100 border border-slate-200 rounded-lg text-slate-700 font-mono font-bold">{roomId?.toUpperCase()}</span>
           </div>
+          {!gameState && <ConnectionWarning />}
         </div>
 
         <div className="space-y-4 mt-8">
