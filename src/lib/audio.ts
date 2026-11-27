@@ -456,3 +456,37 @@ export function stopChantSample() {
   }
 }
 
+let sharedTickCtx: AudioContext | null = null;
+
+export function playWheelTickSound() {
+  try {
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!sharedTickCtx || sharedTickCtx.state === 'closed') {
+      sharedTickCtx = new AudioContextClass();
+    }
+    if (sharedTickCtx.state === 'suspended') {
+      sharedTickCtx.resume().catch(() => {});
+    }
+
+    const now = sharedTickCtx.currentTime;
+    const osc = sharedTickCtx.createOscillator();
+    const gain = sharedTickCtx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(920, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.03);
+
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+
+    osc.connect(gain);
+    gain.connect(sharedTickCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.04);
+  } catch {
+    // Ignore audio context errors on restricted autoplay environments
+  }
+}
+

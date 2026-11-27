@@ -40,7 +40,7 @@ import {
 import { cn, compressImage, formatImageUrl } from '../lib/utils';
 import SpinWheel from '../components/SpinWheel';
 import ConnectionWarning from '../components/ConnectionWarning';
-import { DEFAULT_QUESTIONS } from '../data/defaultQuestions';
+import { DEFAULT_QUESTIONS, STANDARD_CATEGORIES, STANDARD_ENVELOPES } from '../data/defaultQuestions';
 
 export default function Admin() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -158,7 +158,9 @@ export default function Admin() {
       );
     });
 
-  const availablePackets = Array.from(new Set(questions.filter(q => q.packet).map(q => q.packet as string)));
+  const availablePackets: string[] = Array.from(
+    new Set<string>(questions.map(q => q.packet).filter((p): p is string => Boolean(p)))
+  ).sort((a, b) => a.localeCompare(b));
 
   // --- Actions ---
   const handleToggleQuestionUsed = (e: React.MouseEvent, questionId: string) => {
@@ -414,12 +416,12 @@ export default function Admin() {
                       Buka Amplop di Layar Proyektor:
                     </label>
                     <div className="flex flex-wrap gap-2">
-                      {['Amplop A', 'Amplop B', 'Amplop C', 'Amplop D'].map(pkt => (
+                      {(availablePackets.length > 0 ? availablePackets : [...STANDARD_ENVELOPES]).map(pkt => (
                         <button
                           key={pkt}
                           onClick={() => socket.emit('admin:openEnvelope', pkt)}
                           className={cn(
-                            "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all border flex items-center gap-1.5",
+                            "px-3 py-1.5 rounded-lg text-xs font-bold transition-all border flex items-center gap-1.5 cursor-pointer",
                             gameState.openedEnvelope === pkt
                               ? "bg-emerald-600 text-white border-emerald-700 shadow-md"
                               : "bg-white text-amber-900 border-amber-300 hover:bg-amber-100"
@@ -1114,22 +1116,28 @@ export default function Admin() {
                 <div className="flex-1 w-full">
                   <SpinWheel 
                     items={Array.from(new Set([...questions.map(q => q.category || 'Umum'), ...(customCategories || [])]))} 
-                    onSpinEnd={(res) => socket.emit('admin:spinWheel', res)}
-                    isSpinning={false}
+                    spinWheelState={gameState.spinWheelState}
+                    onSpinStart={(preparedItems) => socket.emit('admin:startSpinWheel', { items: preparedItems, durationMs: 5200 })}
                   />
                 </div>
                 <div className="w-full md:w-1/3 space-y-4">
                   <p className="text-sm text-slate-500">
-                    Gunakan fitur ini untuk mengacak kategori soal sebelum peserta memilih atau menjawab. 
-                    Hasil spin akan langsung muncul di layar Dashboard Utama.
+                    Saat diputar, roda dan teks kategori di <strong>Layar Proyektor Utama</strong> akan ikut berputar dan melambat secara real-time mengikuti panel ini hingga berhenti pada kategori terpilih.
                   </p>
                   <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">Hasil Saat Ini</span>
-                    <span className="text-2xl font-bold text-emerald-600">{spinWheelResult || "-"}</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                      {gameState.spinWheelState?.isSpinning ? 'Status Putaran' : 'Hasil Saat Ini'}
+                    </span>
+                    <span className={cn(
+                      'text-xl md:text-2xl font-bold block',
+                      gameState.spinWheelState?.isSpinning ? 'text-amber-600 animate-pulse' : 'text-emerald-600'
+                    )}>
+                      {gameState.spinWheelState?.isSpinning ? 'Sedang Memutar...' : (spinWheelResult || '-')}
+                    </span>
                   </div>
                   <button
                     onClick={() => socket.emit('admin:spinWheel', null)}
-                    className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg font-medium text-sm transition-colors"
+                    className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg font-medium text-sm transition-colors cursor-pointer"
                   >
                     Reset Tampilan Spin
                   </button>
@@ -1234,8 +1242,8 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
   };
 
   const handleLoadDefaultQuestions = () => {
-    if (confirm('Muat bank soal standar lengkap (20 soal: 2 soal untuk setiap tipe, amplop, dan kategori)?')) {
-      socket.emit('admin:updateQuestions', DEFAULT_QUESTIONS);
+    if (confirm('Muat bank soal lengkap untuk 10-12 kelompok (83 soal: 12 Amplop Wajib A–L @3 soal, 12 Lempar, 15 Rebutan, 8 Pilihan Ganda, 6 Clue, dan 6 Audio)?')) {
+      socket.emit('admin:updateQuestions', DEFAULT_QUESTIONS.map(q => ({ ...q })));
       socket.emit('admin:resetUsedQuestions');
     }
   };
@@ -1270,6 +1278,9 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
         Soal: q.text,
         Jawaban: q.answer,
         Poin: q.points,
+        Opsi: q.options ? q.options.join(' | ') : '',
+        KunciOpsi: q.correctOption || '',
+        Clue: q.clues ? q.clues.join(' | ') : '',
         GambarSoal: q.questionImage || '',
         GambarJawaban: q.answerImage || ''
       }));
@@ -1281,10 +1292,13 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
           ID: `q_template_${type}`,
           Tipe: type as any,
           Paket: type === 'wajib' ? 'Amplop A' : '',
-          Kategori: 'Umum',
+          Kategori: 'Aqidah & Tauhid',
           Soal: `Contoh soal ${type}...`,
           Jawaban: 'Jawaban contoh',
           Poin: 100,
+          Opsi: type === 'pilihan_ganda' ? 'A. Pilihan 1 | B. Pilihan 2 | C. Pilihan 3 | D. Pilihan 4' : '',
+          KunciOpsi: type === 'pilihan_ganda' ? 'A' : '',
+          Clue: type === 'clue' ? 'Clue 1: ... | Clue 2: ... | Clue 3: ... | Clue 4: ...' : '',
           GambarSoal: '',
           GambarJawaban: ''
         });
@@ -1330,6 +1344,9 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
             text: String(row.Soal || ''),
             answer: String(row.Jawaban || ''),
             points: Number(row.Poin || 100),
+            options: row.Opsi ? String(row.Opsi).split('|').map((s: string) => s.trim()).filter(Boolean) : undefined,
+            correctOption: row.KunciOpsi ? String(row.KunciOpsi).trim().toUpperCase() : undefined,
+            clues: row.Clue ? String(row.Clue).split('|').map((s: string) => s.trim()).filter(Boolean) : undefined,
             questionImage: row.GambarSoal ? formatImageUrl(String(row.GambarSoal)) : undefined,
             answerImage: row.GambarJawaban ? formatImageUrl(String(row.GambarJawaban)) : undefined
           })).filter((q: Question) => q.text.trim() !== '' && !q.id.includes('q_template'));
@@ -1406,7 +1423,19 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                  <div>
                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Kategori</label>
-                   <input type="text" value={editingQuestion.category || ''} onChange={e => setEditingQuestion({...editingQuestion, category: e.target.value})} className="w-full border rounded-lg p-2 text-sm" placeholder="Cth: Fiqih / Sejarah Islam" />
+                   <input
+                     type="text"
+                     list="standard-categories"
+                     value={editingQuestion.category || ''}
+                     onChange={e => setEditingQuestion({...editingQuestion, category: e.target.value})}
+                     className="w-full border rounded-lg p-2 text-sm"
+                     placeholder="Pilih atau ketik kategori..."
+                   />
+                   <datalist id="standard-categories">
+                     {STANDARD_CATEGORIES.map(cat => (
+                       <option key={cat} value={cat} />
+                     ))}
+                   </datalist>
                  </div>
                  <div>
                    <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Tipe Soal</label>
@@ -1451,10 +1480,9 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
                      className="w-full border rounded-lg p-2 text-sm"
                    >
                      <option value="">(Tanpa Amplop)</option>
-                     <option value="Amplop A">Amplop A</option>
-                     <option value="Amplop B">Amplop B</option>
-                     <option value="Amplop C">Amplop C</option>
-                     <option value="Amplop D">Amplop D</option>
+                     {STANDARD_ENVELOPES.map(env => (
+                       <option key={env} value={env}>{env}</option>
+                     ))}
                    </select>
                  </div>
                </div>
@@ -1709,10 +1737,10 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
             type="button"
             onClick={handleLoadDefaultQuestions}
             className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-2 rounded-lg font-medium text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
-            title="Muat 20 soal standar lengkap (2 soal untuk setiap tipe, amplop, dan kategori)"
+            title="Muat 83 soal lengkap termasuk 12 Amplop Wajib (A–L) untuk 10–12 kelompok"
           >
             <Sparkles size={13} className="text-blue-600" />
-            <span>Muat Paket 20 Soal Lengkap</span>
+            <span>Muat Paket 83 Soal (12 Amplop)</span>
           </button>
 
           {/* Batch operations */}
@@ -2017,25 +2045,50 @@ function GroupManager({ groups }: { groups: Group[] }) {
     }
   };
 
+  const handlePresetGroups = (count: number) => {
+    if (confirm(`Atur daftar peserta menjadi ${count} kelompok (Kelompok 1 s.d. Kelompok ${count}) dengan skor awal 0?`)) {
+      const preset: Group[] = Array.from({ length: count }, (_, i) => ({
+        id: `g${i + 1}`,
+        name: `Kelompok ${i + 1}`,
+        score: 0
+      }));
+      socket.emit('admin:updateGroups', preset);
+    }
+  };
+
   return (
     <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
         <div>
           <h2 className="text-xl font-bold text-slate-900">Kelola Kelompok Peserta</h2>
           <p className="text-sm text-slate-500">Maksimal 15 Kelompok ({groups.length}/15)</p>
         </div>
-        {groups.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => {
-              if (confirm('Setel ulang skor SEMUA kelompok menjadi 0?')) {
-                socket.emit('admin:updateGroups', groups.map(g => ({ ...g, score: 0 })));
-              }
-            }}
-            className="text-xs font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg border border-rose-200 transition-colors"
+            onClick={() => handlePresetGroups(10)}
+            className="text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg border border-blue-200 transition-colors cursor-pointer"
           >
-            Reset Semua Skor ke 0
+            Preset 10 Kelompok
           </button>
-        )}
+          <button
+            onClick={() => handlePresetGroups(12)}
+            className="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition-colors cursor-pointer"
+          >
+            Preset 12 Kelompok
+          </button>
+          {groups.length > 0 && (
+            <button
+              onClick={() => {
+                if (confirm('Setel ulang skor SEMUA kelompok menjadi 0?')) {
+                  socket.emit('admin:updateGroups', groups.map(g => ({ ...g, score: 0 })));
+                }
+              }}
+              className="text-xs font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg border border-rose-200 transition-colors cursor-pointer"
+            >
+              Reset Skor ke 0
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex space-x-3 mb-8">

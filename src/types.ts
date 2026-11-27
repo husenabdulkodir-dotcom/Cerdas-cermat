@@ -31,6 +31,16 @@ export type Question = {
   clues?: string[]; // e.g. ['Clue 1: Sahabat Nabi', 'Clue 2: Berjuluk Pedang Allah', ...]
 };
 
+export type SpinWheelState = {
+  isSpinning: boolean;
+  items: string[];
+  targetIndex: number;
+  targetCategory: string;
+  durationMs: number;
+  startedAt: number;
+  spinId: string;
+} | null;
+
 export type GameState = {
   groups: Group[];
   questions: Question[];
@@ -40,6 +50,7 @@ export type GameState = {
   buzzerEnabled: boolean;
   buzzedGroupId: string | null;
   spinWheelResult: string | null;
+  spinWheelState?: SpinWheelState;
   revealAnswer?: boolean;
   customCategories?: string[];
   gamePhase?: string;

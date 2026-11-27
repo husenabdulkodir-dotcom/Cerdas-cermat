@@ -1,239 +1,870 @@
 import { Question } from '../types';
 
+export const STANDARD_CATEGORIES = [
+  'Aqidah & Tauhid',
+  'Fiqih & Ibadah',
+  'Al-Qur\'an & Hadits',
+  'Tarikh Islam & Sirah Nabawiyah',
+  'Kisah 25 Nabi & Rasul',
+  'Khulafaur Rasyidin & Sahabat',
+  'Tajwid & Ulumul Qur\'an',
+  'Pengetahuan Umum & Sains',
+] as const;
+
+export const STANDARD_ENVELOPES = [
+  'Amplop A',
+  'Amplop B',
+  'Amplop C',
+  'Amplop D',
+  'Amplop E',
+  'Amplop F',
+  'Amplop G',
+  'Amplop H',
+  'Amplop I',
+  'Amplop J',
+  'Amplop K',
+  'Amplop L',
+] as const;
+
 export const DEFAULT_QUESTIONS: Question[] = [
-  // ==========================================
-  // 1. AMPLOP A (Soal Wajib) - 2 Soal
-  // ==========================================
-  { 
-    id: 'q_wajib_amplop_a_1', 
-    text: 'Apakah arti dari sifat wajib bagi Allah SWT "Wujud" dan "Qidam"?', 
-    answer: 'Wujud artinya Ada, Qidam artinya Terdahulu / Tidak Berawal', 
-    type: 'wajib', 
-    category: 'Aqidah & Tauhid', 
+  // =========================================================================
+  // 1. SOAL WAJIB AMPLOP (12 AMPLOP: A s.d. L x 3 Soal = 36 Soal)
+  // Dirancang khusus untuk 10-12 Kelompok (1 Amplop per Kelompok)
+  // =========================================================================
+
+  // --- AMPLOP A ---
+  {
+    id: 'q_wajib_a_1',
+    text: 'Apakah arti dari sifat wajib bagi Allah SWT "Wujud" dan "Qidam"?',
+    answer: 'Wujud artinya Ada, Qidam artinya Terdahulu (tidak berawal)',
+    type: 'wajib',
+    category: 'Aqidah & Tauhid',
     points: 100,
-    packet: 'Amplop A'
+    packet: 'Amplop A',
   },
-  { 
-    id: 'q_wajib_amplop_a_2', 
-    text: 'Sebutkan 3 perkara yang membatalkan ibadah puasa menurut fiqih Islam!', 
-    answer: '1. Makan/minum dengan sengaja, 2. Muntah dengan sengaja, 3. Keluar darah haid atau nifas', 
-    type: 'wajib', 
-    category: 'Fiqih & Ibadah', 
+  {
+    id: 'q_wajib_a_2',
+    text: 'Sebutkan 3 perkara yang membatalkan ibadah puasa menurut fiqih Islam!',
+    answer: '1. Makan/minum dengan sengaja, 2. Muntah dengan sengaja, 3. Keluar darah haid atau nifas',
+    type: 'wajib',
+    category: 'Fiqih & Ibadah',
     points: 100,
-    packet: 'Amplop A'
+    packet: 'Amplop A',
+  },
+  {
+    id: 'q_wajib_a_3',
+    text: 'Surah apakah yang disebut sebagai "Ummul Qur\'an" atau induk Al-Qur\'an dan berapa jumlah ayatnya?',
+    answer: 'Surah Al-Fatihah, terdiri dari 7 ayat',
+    type: 'wajib',
+    category: 'Al-Qur\'an & Hadits',
+    points: 100,
+    packet: 'Amplop A',
   },
 
-  // ==========================================
-  // 2. AMPLOP B (Soal Wajib) - 2 Soal
-  // ==========================================
-  { 
-    id: 'q_wajib_amplop_b_1', 
-    text: 'Berapakah jumlah ayat dalam Surah Al-Fatihah dan termasuk golongan surah apa (Makkiyah atau Madaniyah)?', 
-    answer: '7 Ayat, tergolong surah Makkiyah', 
-    type: 'wajib', 
-    category: 'Al-Qur\'an & Hadits', 
+  // --- AMPLOP B ---
+  {
+    id: 'q_wajib_b_1',
+    text: 'Di kota manakah Rasulullah SAW dilahirkan dan pada tahun peristiwa apakah beliau lahir?',
+    answer: 'Kota Mekkah, pada Tahun Gajah (571 Masehi)',
+    type: 'wajib',
+    category: 'Tarikh Islam & Sirah Nabawiyah',
     points: 100,
-    packet: 'Amplop B'
+    packet: 'Amplop B',
   },
-  { 
-    id: 'q_wajib_amplop_b_2', 
-    text: 'Di kota manakah Rasulullah SAW dilahirkan dan pada tahun peristiwa apa?', 
-    answer: 'Kota Mekkah, pada Tahun Gajah (571 Masehi)', 
-    type: 'wajib', 
-    category: 'Tarikh Islam & Sirah Nabawiyah', 
+  {
+    id: 'q_wajib_b_2',
+    text: 'Sebutkan nama 5 nabi dan rasul yang mendapat gelar Ulul Azmi!',
+    answer: 'Nabi Nuh AS, Nabi Ibrahim AS, Nabi Musa AS, Nabi Isa AS, dan Nabi Muhammad SAW',
+    type: 'wajib',
+    category: 'Kisah 25 Nabi & Rasul',
     points: 100,
-    packet: 'Amplop B'
+    packet: 'Amplop B',
+  },
+  {
+    id: 'q_wajib_b_3',
+    text: 'Siapakah nama sahabat Nabi yang bergelar "Dzun Nurain" (Pemilik Dua Cahaya) dan memimpin pembukuan mushaf Al-Qur\'an?',
+    answer: 'Utsman bin Affan R.A.',
+    type: 'wajib',
+    category: 'Khulafaur Rasyidin & Sahabat',
+    points: 100,
+    packet: 'Amplop B',
   },
 
-  // ==========================================
-  // 3. AMPLOP C (Soal Wajib) - 2 Soal
-  // ==========================================
-  { 
-    id: 'q_wajib_amplop_c_1', 
-    text: 'Sebutkan nama 5 nabi dan rasul yang bergelar Ulul Azmi!', 
-    answer: 'Nabi Nuh AS, Nabi Ibrahim AS, Nabi Musa AS, Nabi Isa AS, Nabi Muhammad SAW', 
-    type: 'wajib', 
-    category: 'Kisah 25 Nabi & Rasul', 
+  // --- AMPLOP C ---
+  {
+    id: 'q_wajib_c_1',
+    text: 'Apakah hukum bacaan tajwid apabila Nun Mati atau Tanwin bertemu huruf Ba (ب) dan bagaimana cara membacanya?',
+    answer: 'Iqlab, dibaca dengan mengubah bunyi nun/tanwin menjadi mim (م) disertai dengung',
+    type: 'wajib',
+    category: 'Tajwid & Ulumul Qur\'an',
     points: 100,
-    packet: 'Amplop C'
+    packet: 'Amplop C',
   },
-  { 
-    id: 'q_wajib_amplop_c_2', 
-    text: 'Siapakah nama sahabat Nabi yang bergelar "Dzun Nurain" (Pemilik Dua Cahaya) dan memimpin pembukuan mushaf Al-Qur\'an?', 
-    answer: 'Utsman bin Affan R.A.', 
-    type: 'wajib', 
-    category: 'Khulafaur Rasyidin & Sahabat', 
+  {
+    id: 'q_wajib_c_2',
+    text: 'Siapakah ilmuwan muslim penemu angka Nol dan peletak dasar ilmu Aljabar modern?',
+    answer: 'Muhammad bin Musa Al-Khawarizmi (Al-Khawarizmi)',
+    type: 'wajib',
+    category: 'Pengetahuan Umum & Sains',
     points: 100,
-    packet: 'Amplop C'
+    packet: 'Amplop C',
+  },
+  {
+    id: 'q_wajib_c_3',
+    text: 'Sebutkan 4 kitab suci Allah SWT beserta nabi yang menerimanya!',
+    answer: 'Taurat (Nabi Musa AS), Zabur (Nabi Dawud AS), Injil (Nabi Isa AS), dan Al-Qur\'an (Nabi Muhammad SAW)',
+    type: 'wajib',
+    category: 'Aqidah & Tauhid',
+    points: 100,
+    packet: 'Amplop C',
   },
 
-  // ==========================================
-  // 4. AMPLOP D (Soal Wajib) - 2 Soal
-  // ==========================================
-  { 
-    id: 'q_wajib_amplop_d_1', 
-    text: 'Apakah hukum bacaan tajwid apabila Nun Mati atau Tanwin bertemu dengan huruf Ba (ب) dan bagaimana cara membacanya?', 
-    answer: 'Iqlab, dibaca dengan mengganti bunyi nun/tanwin menjadi mim (م) disertai dengung/ghunnah', 
-    type: 'wajib', 
-    category: 'Tajwid & Ulumul Qur\'an', 
+  // --- AMPLOP D ---
+  {
+    id: 'q_wajib_d_1',
+    text: 'Sebutkan batas waktu pelaksanaan pembayaran zakat fitrah yang paling utama (waktu afdhal)!',
+    answer: 'Setelah terbit fajar hari raya Idul Fitri sebelum pelaksanaan shalat Idul Fitri',
+    type: 'wajib',
+    category: 'Fiqih & Ibadah',
     points: 100,
-    packet: 'Amplop D'
+    packet: 'Amplop D',
   },
-  { 
-    id: 'q_wajib_amplop_d_2', 
-    text: 'Siapakah ilmuwan muslim penemu angka Nol dan peletak dasar ilmu Aljabar modern?', 
-    answer: 'Muhammad bin Musa Al-Khawarizmi (Al-Khawarizmi)', 
-    type: 'wajib', 
-    category: 'Pengetahuan Umum & Sains', 
+  {
+    id: 'q_wajib_d_2',
+    text: 'Apakah nama surah terpanjang dalam Al-Qur\'an dan berapa jumlah ayatnya?',
+    answer: 'Surah Al-Baqarah, terdiri dari 286 ayat',
+    type: 'wajib',
+    category: 'Al-Qur\'an & Hadits',
     points: 100,
-    packet: 'Amplop D'
+    packet: 'Amplop D',
+  },
+  {
+    id: 'q_wajib_d_3',
+    text: 'Apakah nama gua tempat Rasulullah SAW menerima wahyu pertama dari Malaikat Jibril?',
+    answer: 'Gua Hira (di Jabal Nur)',
+    type: 'wajib',
+    category: 'Tarikh Islam & Sirah Nabawiyah',
+    points: 100,
+    packet: 'Amplop D',
   },
 
-  // ==========================================
-  // 5. TIPE SOAL: LEMPAR - 2 Soal
-  // ==========================================
-  { 
-    id: 'q_lempar_1', 
-    text: 'Apakah nama shalat sunnah muakkad yang dikerjakan pada malam hari setelah shalat Isya khusus pada bulan suci Ramadhan?', 
-    answer: 'Shalat Tarawih dan Shalat Witir', 
-    type: 'lempar', 
-    category: 'Fiqih & Ibadah', 
-    points: 100 
+  // --- AMPLOP E ---
+  {
+    id: 'q_wajib_e_1',
+    text: 'Siapakah nama nabi yang diberi mukjizat mampu berbicara dengan hewan, menundukkan angin, dan memimpin pasukan jin?',
+    answer: 'Nabi Sulaiman AS',
+    type: 'wajib',
+    category: 'Kisah 25 Nabi & Rasul',
+    points: 100,
+    packet: 'Amplop E',
   },
-  { 
-    id: 'q_lempar_2', 
-    text: 'Nabi yang selamat dari kobaran api besar yang dinyalakan oleh Raja Namrud karena api menjadi dingin dan menyelamatkan adalah?', 
-    answer: 'Nabi Ibrahim AS', 
-    type: 'lempar', 
-    category: 'Kisah 25 Nabi & Rasul', 
-    points: 100 
+  {
+    id: 'q_wajib_e_2',
+    text: 'Siapakah nama khalifah pertama setelah wafatnya Rasulullah SAW yang bergelar Ash-Shiddiq?',
+    answer: 'Abu Bakar Ash-Shiddiq R.A.',
+    type: 'wajib',
+    category: 'Khulafaur Rasyidin & Sahabat',
+    points: 100,
+    packet: 'Amplop E',
   },
-
-  // ==========================================
-  // 6. TIPE SOAL: REBUTAN - 2 Soal
-  // ==========================================
-  { 
-    id: 'q_rebutan_1', 
-    text: 'Peristiwa agung perjalanan malam hari Rasulullah SAW dari Masjidil Haram ke Masjidil Aqsha lalu naik ke Sidratul Muntaha disebut peristiwa?', 
-    answer: 'Isra\' dan Mi\'raj', 
-    type: 'rebutan', 
-    category: 'Tarikh Islam & Sirah Nabawiyah', 
-    points: 100 
-  },
-  { 
-    id: 'q_rebutan_2', 
-    text: 'Sebutkan nama malaikat yang bertugas membagikan rezeki serta mengatur hujan dan tanaman!', 
-    answer: 'Malaikat Mikail AS', 
-    type: 'rebutan', 
-    category: 'Aqidah & Tauhid', 
-    points: 100 
+  {
+    id: 'q_wajib_e_3',
+    text: 'Sebutkan ke-5 huruf Qalqalah yang memantul apabila berharakat sukun!',
+    answer: 'Qaf (ق), Tha (ط), Ba (ب), Jim (ج), dan Dal (د) — disingkat Quthubujadin',
+    type: 'wajib',
+    category: 'Tajwid & Ulumul Qur\'an',
+    points: 100,
+    packet: 'Amplop E',
   },
 
-  // ==========================================
-  // 7. TIPE SOAL: PILIHAN GANDA - 2 Soal
-  // ==========================================
-  { 
-    id: 'q_pg_1', 
-    text: 'Surah dalam Al-Qur\'an yang tidak diawali dengan bacaan Basmalah (Bismillahirrahmanirrahim) adalah?', 
-    answer: 'A. Surah At-Taubah', 
-    type: 'pilihan_ganda', 
-    category: 'Al-Qur\'an & Hadits', 
+  // --- AMPLOP F ---
+  {
+    id: 'q_wajib_f_1',
+    text: 'Siapakah ilmuwan muslim abad ke-11 yang dikenal sebagai Bapak Optik modern lewat karyanya "Kitab Al-Manazhir"?',
+    answer: 'Ibnu Al-Haitsam (Alhazen)',
+    type: 'wajib',
+    category: 'Pengetahuan Umum & Sains',
+    points: 100,
+    packet: 'Amplop F',
+  },
+  {
+    id: 'q_wajib_f_2',
+    text: 'Apakah arti dari dua sifat wajib bagi Rasul yaitu "Amanah" dan "Fathanah"?',
+    answer: 'Amanah artinya dapat dipercaya, Fathanah artinya cerdas/bijaksana',
+    type: 'wajib',
+    category: 'Aqidah & Tauhid',
+    points: 100,
+    packet: 'Amplop F',
+  },
+  {
+    id: 'q_wajib_f_3',
+    text: 'Berapakah jumlah rakaat shalat fardhu sehari semalam dan sebutkan masing-masing waktunya!',
+    answer: '17 rakaat (Subuh 2, Dzuhur 4, Ashar 4, Maghrib 3, Isya 4)',
+    type: 'wajib',
+    category: 'Fiqih & Ibadah',
+    points: 100,
+    packet: 'Amplop F',
+  },
+
+  // --- AMPLOP G ---
+  {
+    id: 'q_wajib_g_1',
+    text: 'Apakah nama malam turunnya Al-Qur\'an pertama kali dan di bulan apakah peristiwa itu terjadi?',
+    answer: 'Nuzulul Qur\'an / Lailatul Qadar, pada bulan suci Ramadhan',
+    type: 'wajib',
+    category: 'Al-Qur\'an & Hadits',
+    points: 100,
+    packet: 'Amplop G',
+  },
+  {
+    id: 'q_wajib_g_2',
+    text: 'Apakah nama perang besar pertama dalam sejarah Islam yang terjadi pada tanggal 17 Ramadhan tahun 2 Hijriyah?',
+    answer: 'Perang Badar Kubra',
+    type: 'wajib',
+    category: 'Tarikh Islam & Sirah Nabawiyah',
+    points: 100,
+    packet: 'Amplop G',
+  },
+  {
+    id: 'q_wajib_g_3',
+    text: 'Siapakah nama nabi yang ditelan oleh ikan besar (nun) lalu berdoa di dalam perutnya hingga diselamatkan Allah SWT?',
+    answer: 'Nabi Yunus AS',
+    type: 'wajib',
+    category: 'Kisah 25 Nabi & Rasul',
+    points: 100,
+    packet: 'Amplop G',
+  },
+
+  // --- AMPLOP H ---
+  {
+    id: 'q_wajib_h_1',
+    text: 'Siapakah sahabat Nabi yang menjadi muadzin pertama dalam Islam dan sangat teguh mempertahankan tauhid saat disiksa tuannya?',
+    answer: 'Bilal bin Rabah R.A.',
+    type: 'wajib',
+    category: 'Khulafaur Rasyidin & Sahabat',
+    points: 100,
+    packet: 'Amplop H',
+  },
+  {
+    id: 'q_wajib_h_2',
+    text: 'Berapakah huruf Idzhar Halqi dan sebutkan semuanya!',
+    answer: '6 huruf tenggorokan: Hamzah (ء), Ha (هـ), Ain (ع), Ha (ح), Ghain (غ), dan Kha (خ)',
+    type: 'wajib',
+    category: 'Tajwid & Ulumul Qur\'an',
+    points: 100,
+    packet: 'Amplop H',
+  },
+  {
+    id: 'q_wajib_h_3',
+    text: 'Siapakah tokoh penyebar Islam di tanah Jawa yang dikenal dengan sebutan Sunan Kalijaga? Sebutkan nama aslinya!',
+    answer: 'Raden Mas Syahid',
+    type: 'wajib',
+    category: 'Pengetahuan Umum & Sains',
+    points: 100,
+    packet: 'Amplop H',
+  },
+
+  // --- AMPLOP I ---
+  {
+    id: 'q_wajib_i_1',
+    text: 'Sebutkan nama dua malaikat yang bertugas menanyai manusia di alam kubur!',
+    answer: 'Malaikat Munkar dan Malaikat Nakir',
+    type: 'wajib',
+    category: 'Aqidah & Tauhid',
+    points: 100,
+    packet: 'Amplop I',
+  },
+  {
+    id: 'q_wajib_i_2',
+    text: 'Apakah perbedaan utama antara shalat Jamak Taqdim dan shalat Jamak Ta\'khir?',
+    answer: 'Jamak Taqdim dikerjakan di waktu shalat pertama, sedangkan Jamak Ta\'khir dikerjakan di waktu shalat kedua',
+    type: 'wajib',
+    category: 'Fiqih & Ibadah',
+    points: 100,
+    packet: 'Amplop I',
+  },
+  {
+    id: 'q_wajib_i_3',
+    text: 'Nabi manakah yang diberi mukjizat mampu menyembuhkan orang buta sejak lahir dan penyakit kusta atas izin Allah SWT?',
+    answer: 'Nabi Isa AS',
+    type: 'wajib',
+    category: 'Kisah 25 Nabi & Rasul',
+    points: 100,
+    packet: 'Amplop I',
+  },
+
+  // --- AMPLOP J ---
+  {
+    id: 'q_wajib_j_1',
+    text: 'Lengkapilah hadits pendek berikut: "Khairukum man ta\'allamal Qur\'aana..." beserta artinya!',
+    answer: '"...wa \'allamahu" (Sebaik-baik kalian adalah yang belajar Al-Qur\'an dan mengajarkannya)',
+    type: 'wajib',
+    category: 'Al-Qur\'an & Hadits',
+    points: 100,
+    packet: 'Amplop J',
+  },
+  {
+    id: 'q_wajib_j_2',
+    text: 'Apakah nama kota tujuan hijrah Rasulullah SAW bersama kaum Muhajirin yang sebelumnya bernama Yatsrib?',
+    answer: 'Madinah Al-Munawwarah',
+    type: 'wajib',
+    category: 'Tarikh Islam & Sirah Nabawiyah',
+    points: 100,
+    packet: 'Amplop J',
+  },
+  {
+    id: 'q_wajib_j_3',
+    text: 'Apa nama hukum bacaan apabila Nun Mati atau Tanwin bertemu huruf Ya (ي), Nun (ن), Mim (م), atau Wau (و)?',
+    answer: 'Idgham Bighunnah (memasukkan dengan dengung)',
+    type: 'wajib',
+    category: 'Tajwid & Ulumul Qur\'an',
+    points: 100,
+    packet: 'Amplop J',
+  },
+
+  // --- AMPLOP K ---
+  {
+    id: 'q_wajib_k_1',
+    text: 'Siapakah khalifah keempat sekaligus menantu Rasulullah SAW yang diberi julukan "Babul Ilmi" (Gerbang Ilmu)?',
+    answer: 'Ali bin Abi Thalib R.A.',
+    type: 'wajib',
+    category: 'Khulafaur Rasyidin & Sahabat',
+    points: 100,
+    packet: 'Amplop K',
+  },
+  {
+    id: 'q_wajib_k_2',
+    text: 'Apakah nama kalender Islam yang perhitungannya didasarkan pada peredaran bulan (qamariyah) dan dimulai dari peristiwa hijrah?',
+    answer: 'Kalender Hijriyah',
+    type: 'wajib',
+    category: 'Pengetahuan Umum & Sains',
+    points: 100,
+    packet: 'Amplop K',
+  },
+  {
+    id: 'q_wajib_k_3',
+    text: 'Apa nama ibadah berlari-lari kecil sebanyak 7 kali antara Bukit Shafa dan Bukit Marwah dalam rangkaian haji dan umrah?',
+    answer: 'Sa\'i',
+    type: 'wajib',
+    category: 'Fiqih & Ibadah',
+    points: 100,
+    packet: 'Amplop K',
+  },
+
+  // --- AMPLOP L ---
+  {
+    id: 'q_wajib_l_1',
+    text: 'Sebutkan urutan 6 Rukun Iman secara lengkap dan benar!',
+    answer: '1. Iman kepada Allah, 2. Malaikat, 3. Kitab-kitab, 4. Rasul-rasul, 5. Hari Kiamat, 6. Qadha dan Qadar',
+    type: 'wajib',
+    category: 'Aqidah & Tauhid',
+    points: 100,
+    packet: 'Amplop L',
+  },
+  {
+    id: 'q_wajib_l_2',
+    text: 'Apakah nama masjid pertama yang dibangun oleh Rasulullah SAW setibanya di pinggiran kota Madinah saat hijrah?',
+    answer: 'Masjid Quba',
+    type: 'wajib',
+    category: 'Tarikh Islam & Sirah Nabawiyah',
+    points: 100,
+    packet: 'Amplop L',
+  },
+  {
+    id: 'q_wajib_l_3',
+    text: 'Berapakah total jumlah surah dan total jumlah juz dalam Al-Qur\'an?',
+    answer: '114 Surah dan 30 Juz',
+    type: 'wajib',
+    category: 'Al-Qur\'an & Hadits',
+    points: 100,
+    packet: 'Amplop L',
+  },
+
+  // =========================================================================
+  // 2. SOAL LEMPAR (12 Soal - Cukup untuk 1 Putaran Penuh 10-12 Kelompok)
+  // =========================================================================
+  {
+    id: 'q_lempar_1',
+    text: 'Apakah nama shalat sunnah muakkad yang dikerjakan malam hari setelah Isya khusus pada bulan Ramadhan?',
+    answer: 'Shalat Tarawih',
+    type: 'lempar',
+    category: 'Fiqih & Ibadah',
+    points: 100,
+  },
+  {
+    id: 'q_lempar_2',
+    text: 'Siapakah nama nabi yang selamat dari kobaran api Raja Namrud karena api menjadi dingin atas izin Allah?',
+    answer: 'Nabi Ibrahim AS',
+    type: 'lempar',
+    category: 'Kisah 25 Nabi & Rasul',
+    points: 100,
+  },
+  {
+    id: 'q_lempar_3',
+    text: 'Sebutkan nama malaikat yang bertugas meniup sangkakala pada hari kiamat!',
+    answer: 'Malaikat Israfil AS',
+    type: 'lempar',
+    category: 'Aqidah & Tauhid',
+    points: 100,
+  },
+  {
+    id: 'q_lempar_4',
+    text: 'Surah apakah yang merupakan surah paling pendek di dalam Al-Qur\'an dan berapa ayat jumlahnya?',
+    answer: 'Surah Al-Kautsar (3 ayat)',
+    type: 'lempar',
+    category: 'Al-Qur\'an & Hadits',
+    points: 100,
+  },
+  {
+    id: 'q_lempar_5',
+    text: 'Siapakah panglima perang muslim yang mendapat julukan "Saifullah Al-Maslul" (Pedang Allah yang Terhunus)?',
+    answer: 'Khalid bin Walid R.A.',
+    type: 'lempar',
+    category: 'Khulafaur Rasyidin & Sahabat',
+    points: 100,
+  },
+  {
+    id: 'q_lempar_6',
+    text: 'Peristiwa pembebasan kota Mekkah secara damai oleh Rasulullah SAW pada tahun 8 Hijriyah disebut peristiwa apa?',
+    answer: 'Fathu Makkah',
+    type: 'lempar',
+    category: 'Tarikh Islam & Sirah Nabawiyah',
+    points: 100,
+  },
+  {
+    id: 'q_lempar_7',
+    text: 'Berapa harakat panjang bacaan Mad Thabi\'i (Mad Asli) dalam ilmu tajwid?',
+    answer: '2 harakat (1 alif)',
+    type: 'lempar',
+    category: 'Tajwid & Ulumul Qur\'an',
+    points: 100,
+  },
+  {
+    id: 'q_lempar_8',
+    text: 'Apakah nama universitas tertua di dunia yang didirikan oleh seorang wanita muslimah bernama Fatimah Al-Fihri di Maroko?',
+    answer: 'Universitas Al-Qarawiyyin (Fez, Maroko)',
+    type: 'lempar',
+    category: 'Pengetahuan Umum & Sains',
+    points: 100,
+  },
+  {
+    id: 'q_lempar_9',
+    text: 'Siapakah nama nabi yang tongkatnya dapat berubah menjadi ular besar dan membelah Laut Merah?',
+    answer: 'Nabi Musa AS',
+    type: 'lempar',
+    category: 'Kisah 25 Nabi & Rasul',
+    points: 100,
+  },
+  {
+    id: 'q_lempar_10',
+    text: 'Apakah istilah fiqih bagi shalat sunnah 2 rakaat yang dikerjakan untuk meminta petunjuk pilihan terbaik kepada Allah SWT?',
+    answer: 'Shalat Istikharah',
+    type: 'lempar',
+    category: 'Fiqih & Ibadah',
+    points: 100,
+  },
+  {
+    id: 'q_lempar_11',
+    text: 'Siapakah sahabat Nabi yang dikenal paling banyak meriwayatkan hadits Rasulullah SAW?',
+    answer: 'Abu Hurairah R.A.',
+    type: 'lempar',
+    category: 'Khulafaur Rasyidin & Sahabat',
+    points: 100,
+  },
+  {
+    id: 'q_lempar_12',
+    text: 'Sebutkan sifat mustahil bagi Allah SWT yang merupakan lawan dari sifat "Baqa" (Kekal) dan "Ilmu" (Maha Mengetahui)!',
+    answer: 'Fana (Rusak/Binasa) dan Jahlun (Bodoh)',
+    type: 'lempar',
+    category: 'Aqidah & Tauhid',
+    points: 100,
+  },
+
+  // =========================================================================
+  // 3. SOAL REBUTAN (15 Soal - Cepat Tepat Antar Kelompok)
+  // =========================================================================
+  {
+    id: 'q_rebutan_1',
+    text: 'Peristiwa perjalanan malam Rasulullah SAW dari Masjidil Haram ke Masjidil Aqsha lalu ke Sidratul Muntaha disebut?',
+    answer: 'Isra\' dan Mi\'raj',
+    type: 'rebutan',
+    category: 'Tarikh Islam & Sirah Nabawiyah',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_2',
+    text: 'Sebutkan nama malaikat yang bertugas membagikan rezeki serta mengatur hujan dan tumbuhan!',
+    answer: 'Malaikat Mikail AS',
+    type: 'rebutan',
+    category: 'Aqidah & Tauhid',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_3',
+    text: 'Apakah arti dari Asmaul Husna "Al-Ghaffar" dan "Ar-Razzaq"?',
+    answer: 'Al-Ghaffar: Maha Pengampun, Ar-Razzaq: Maha Pemberi Rezeki',
+    type: 'rebutan',
+    category: 'Aqidah & Tauhid',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_4',
+    text: 'Sebutkan nama-nama bulan dalam kalender Hijriyah sebelum bulan Ramadhan dan setelah bulan Ramadhan!',
+    answer: 'Sebelum: Sya\'ban, Sesudah: Syawal',
+    type: 'rebutan',
+    category: 'Pengetahuan Umum & Sains',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_5',
+    text: 'Siapakah nama ibu kandung dari Nabi Ismail AS?',
+    answer: 'Siti Hajar',
+    type: 'rebutan',
+    category: 'Kisah 25 Nabi & Rasul',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_6',
+    text: 'Apakah hukum bacaan Mim Mati (مْ) apabila bertemu dengan huruf Ba (ب)?',
+    answer: 'Ikhfa Syafawi',
+    type: 'rebutan',
+    category: 'Tajwid & Ulumul Qur\'an',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_7',
+    text: 'Sebutkan 5 ayat pertama yang paling awal diturunkan Allah SWT kepada Nabi Muhammad SAW (nama surahnya)!',
+    answer: 'Surah Al-\'Alaq ayat 1-5',
+    type: 'rebutan',
+    category: 'Al-Qur\'an & Hadits',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_8',
+    text: 'Berapakah jumlah minimal makmum atau jarak perjalanan (musafir) yang memperbolehkan shalat Qashar (sebutkan jaraknya dalam km)?',
+    answer: 'Sekitar 80-89 km (2 marhalah / 16 farsakh)',
+    type: 'rebutan',
+    category: 'Fiqih & Ibadah',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_9',
+    text: 'Siapakah nama sahabat yang menggantikan posisi tidur Rasulullah SAW di ranjang beliau pada malam peristiwa hijrah?',
+    answer: 'Ali bin Abi Thalib R.A.',
+    type: 'rebutan',
+    category: 'Khulafaur Rasyidin & Sahabat',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_10',
+    text: 'Berapakah usia Nabi Muhammad SAW ketika beliau diangkat menjadi Rasul?',
+    answer: '40 tahun',
+    type: 'rebutan',
+    category: 'Tarikh Islam & Sirah Nabawiyah',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_11',
+    text: 'Apakah nama perang di mana kaum muslimin menggunakan strategi menggali parit (khandaq) atas usul Salman Al-Farisi?',
+    answer: 'Perang Khandaq (Perang Ahzab)',
+    type: 'rebutan',
+    category: 'Tarikh Islam & Sirah Nabawiyah',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_12',
+    text: 'Apakah nama surah dalam Al-Qur\'an yang seluruh ayatnya berisi tentang keesaan Allah dan sering disebut sebanding sepertiga Al-Qur\'an?',
+    answer: 'Surah Al-Ikhlas',
+    type: 'rebutan',
+    category: 'Al-Qur\'an & Hadits',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_13',
+    text: 'Sebutkan nama dua malaikat pencatat amal baik dan amal buruk manusia!',
+    answer: 'Malaikat Raqib (amal baik) dan Malaikat Atid (amal buruk)',
+    type: 'rebutan',
+    category: 'Aqidah & Tauhid',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_14',
+    text: 'Apa sebutan bagi air yang suci dan mensucikan dalam ilmu fiqih thaharah (seperti air hujan dan air laut)?',
+    answer: 'Air Mutlak (Thahur)',
+    type: 'rebutan',
+    category: 'Fiqih & Ibadah',
+    points: 100,
+  },
+  {
+    id: 'q_rebutan_15',
+    text: 'Siapakah ilmuwan muslim abad pertengahan yang menulis buku kedokteran legendaris "Al-Qanun fi Ath-Thibb"?',
+    answer: 'Ibnu Sina (Avicenna)',
+    type: 'rebutan',
+    category: 'Pengetahuan Umum & Sains',
+    points: 100,
+  },
+
+  // =========================================================================
+  // 4. SOAL PILIHAN GANDA (8 Soal - 1 Soal Per Setiap Kategori Resmi)
+  // =========================================================================
+  {
+    id: 'q_pg_1',
+    text: 'Surah dalam Al-Qur\'an yang tidak diawali dengan bacaan Basmalah (Bismillahirrahmanirrahim) adalah?',
+    answer: 'A. Surah At-Taubah',
+    type: 'pilihan_ganda',
+    category: 'Al-Qur\'an & Hadits',
     points: 100,
     options: [
       'A. Surah At-Taubah',
       'B. Surah Al-Anfal',
       'C. Surah Yunus',
-      'D. Surah Al-Kahfi'
+      'D. Surah Al-Kahfi',
     ],
-    correctOption: 'A'
+    correctOption: 'A',
   },
-  { 
-    id: 'q_pg_2', 
-    text: 'Ibnu Sina dalam peradaban dunia barat dikenal dengan sebutan bapak kedokteran modern yaitu?', 
-    answer: 'B. Avicenna', 
-    type: 'pilihan_ganda', 
-    category: 'Pengetahuan Umum & Sains', 
+  {
+    id: 'q_pg_2',
+    text: 'Ibnu Sina dalam peradaban ilmu kedokteran dunia dikenal dengan julukan?',
+    answer: 'B. Avicenna',
+    type: 'pilihan_ganda',
+    category: 'Pengetahuan Umum & Sains',
     points: 100,
     options: [
       'A. Averroes',
       'B. Avicenna',
       'C. Alhazen',
-      'D. Rhazes'
+      'D. Rhazes',
     ],
-    correctOption: 'B'
+    correctOption: 'B',
+  },
+  {
+    id: 'q_pg_3',
+    text: 'Sifat wajib bagi Allah SWT yang berarti "Berbeda dengan segala makhluk-Nya" adalah?',
+    answer: 'C. Mukhalafatu lil Hawaditsi',
+    type: 'pilihan_ganda',
+    category: 'Aqidah & Tauhid',
+    points: 100,
+    options: [
+      'A. Qiyamuhu binafsihi',
+      'B. Wahdaniyah',
+      'C. Mukhalafatu lil Hawaditsi',
+      'D. Baqa',
+    ],
+    correctOption: 'C',
+  },
+  {
+    id: 'q_pg_4',
+    text: 'Berikut ini yang termasuk rukun wudhu adalah, KECUALI?',
+    answer: 'D. Berkumur-kumur',
+    type: 'pilihan_ganda',
+    category: 'Fiqih & Ibadah',
+    points: 100,
+    options: [
+      'A. Niat',
+      'B. Membasuh muka',
+      'C. Mengusap sebagian kepala',
+      'D. Berkumur-kumur',
+    ],
+    correctOption: 'D',
+  },
+  {
+    id: 'q_pg_5',
+    text: 'Perjanjian damai antara Rasulullah SAW dengan kaum Quraisy Mekkah pada tahun 6 Hijriyah dikenal dengan nama?',
+    answer: 'B. Perjanjian Hudaibiyah',
+    type: 'pilihan_ganda',
+    category: 'Tarikh Islam & Sirah Nabawiyah',
+    points: 100,
+    options: [
+      'A. Piagam Madinah',
+      'B. Perjanjian Hudaibiyah',
+      'C. Baiat Aqabah',
+      'D. Fathu Makkah',
+    ],
+    correctOption: 'B',
+  },
+  {
+    id: 'q_pg_6',
+    text: 'Nabi yang diutus kepada kaum Tsamud dan diberi mukjizat seekor unta betina yang keluar dari batu besar adalah?',
+    answer: 'C. Nabi Shaleh AS',
+    type: 'pilihan_ganda',
+    category: 'Kisah 25 Nabi & Rasul',
+    points: 100,
+    options: [
+      'A. Nabi Hud AS',
+      'B. Nabi Syu\'aib AS',
+      'C. Nabi Shaleh AS',
+      'D. Nabi Luth AS',
+    ],
+    correctOption: 'C',
+  },
+  {
+    id: 'q_pg_7',
+    text: 'Khalifah yang memerintahkan penulisan ulang dan penyatuan bacaan Al-Qur\'an dalam satu mushaf standar (Mushaf Utsmani) adalah?',
+    answer: 'C. Utsman bin Affan R.A.',
+    type: 'pilihan_ganda',
+    category: 'Khulafaur Rasyidin & Sahabat',
+    points: 100,
+    options: [
+      'A. Abu Bakar Ash-Shiddiq R.A.',
+      'B. Umar bin Khattab R.A.',
+      'C. Utsman bin Affan R.A.',
+      'D. Ali bin Abi Thalib R.A.',
+    ],
+    correctOption: 'C',
+  },
+  {
+    id: 'q_pg_8',
+    text: 'Hukum bacaan Nun Mati atau Tanwin bertemu huruf Lam (ل) dan Ra (ر) disebut?',
+    answer: 'A. Idgham Bilaghunnah',
+    type: 'pilihan_ganda',
+    category: 'Tajwid & Ulumul Qur\'an',
+    points: 100,
+    options: [
+      'A. Idgham Bilaghunnah',
+      'B. Idgham Bighunnah',
+      'C. Iqlab',
+      'D. Ikhfa Haqiqi',
+    ],
+    correctOption: 'A',
   },
 
-  // ==========================================
-  // 8. TIPE SOAL: CLUE (TEBAK CLUE) - 2 Soal
-  // ==========================================
-  { 
-    id: 'q_clue_1', 
-    text: 'Siapakah sosok sahabat Nabi agung berikut ini berdasarkan petunjuk bertahap?', 
-    answer: 'Umar bin Khattab R.A.', 
-    type: 'clue', 
-    category: 'Khulafaur Rasyidin & Sahabat', 
+  // =========================================================================
+  // 5. SOAL TEBAK CLUE BERTAHAP (6 Soal x 4 Petunjuk)
+  // =========================================================================
+  {
+    id: 'q_clue_1',
+    text: 'Siapakah sosok sahabat Nabi agung berikut ini berdasarkan petunjuk bertahap?',
+    answer: 'Umar bin Khattab R.A.',
+    type: 'clue',
+    category: 'Khulafaur Rasyidin & Sahabat',
     points: 100,
     clues: [
       'Clue 1: Aku adalah sahabat Nabi yang masuk Islam di masa awal dan bergelar Al-Faruq (Pembeda kebenaran dan kebatilan).',
       'Clue 2: Di masa kepemimpinanku, penanggalan kalender Hijriyah pertama kali diresmikan dan diberlakukan.',
       'Clue 3: Aku menjadi Khalifah kedua menggantikan Abu Bakar Ash-Shiddiq R.A.',
-      'Clue 4: Makamku berada di samping makam Rasulullah SAW dan Abu Bakar di Masjid Nabawi Madinah.'
-    ]
+      'Clue 4: Makamku berada di samping makam Rasulullah SAW dan Abu Bakar di Masjid Nabawi Madinah.',
+    ],
   },
-  { 
-    id: 'q_clue_2', 
-    text: 'Siapakah nama nabi yang dimaksud berdasarkan 4 petunjuk bertahap berikut?', 
-    answer: 'Nabi Yusuf AS', 
-    type: 'clue', 
-    category: 'Kisah 25 Nabi & Rasul', 
+  {
+    id: 'q_clue_2',
+    text: 'Siapakah nama nabi yang dimaksud berdasarkan 4 petunjuk bertahap berikut?',
+    answer: 'Nabi Yusuf AS',
+    type: 'clue',
+    category: 'Kisah 25 Nabi & Rasul',
     points: 100,
     clues: [
       'Clue 1: Aku pernah dimasukkan ke dalam sumur oleh saudara-saudaraku karena rasa cemburu.',
       'Clue 2: Allah SWT menganugerahiku ketampanan luar biasa dan mukjizat menakwilkan (menafsirkan) mimpi.',
       'Clue 3: Aku diangkat menjadi bendahara dan menteri urusan pangan/ekonomi di negeri Mesir.',
-      'Clue 4: Ayahku adalah Nabi Ya\'qub AS dan kakek buyutku adalah Nabi Ibrahim AS.'
-    ]
+      'Clue 4: Ayahku adalah Nabi Ya\'qub AS dan kakek buyutku adalah Nabi Ibrahim AS.',
+    ],
+  },
+  {
+    id: 'q_clue_3',
+    text: 'Siapakah tokoh ilmuwan muslim berikut ini berdasarkan 4 petunjuk bertahap?',
+    answer: 'Al-Khawarizmi',
+    type: 'clue',
+    category: 'Pengetahuan Umum & Sains',
+    points: 100,
+    clues: [
+      'Clue 1: Aku bekerja di Baitul Hikmah (Rumah Kebijaksanaan) di kota Baghdad pada masa Dinasti Abbasiyah.',
+      'Clue 2: Namaku diabadikan menjadi asal kata istilah teknologi modern yaitu "Algoritma".',
+      'Clue 3: Aku menyusun kitab "Al-Jabr wal-Muqabalah" yang melahirkan cabang ilmu Aljabar.',
+      'Clue 4: Aku memperkenalkan sistem angka desimal dan angka Nol kepada peradaban dunia.',
+    ],
+  },
+  {
+    id: 'q_clue_4',
+    text: 'Apakah nama tempat mulia dalam sejarah Islam berikut ini?',
+    answer: 'Masjid Al-Aqsha',
+    type: 'clue',
+    category: 'Tarikh Islam & Sirah Nabawiyah',
+    points: 100,
+    clues: [
+      'Clue 1: Tempat ini merupakan kiblat pertama umat Islam sebelum dipindahkan ke Ka\'bah.',
+      'Clue 2: Menjadi lokasi tujuan perjalanan malam Isra\' Rasulullah SAW dari Masjidil Haram.',
+      'Clue 3: Di tempat inilah Rasulullah SAW menjadi imam shalat berjamaah bagi seluruh nabi.',
+      'Clue 4: Masjid suci ketiga dalam Islam yang terletak di kota Al-Quds (Yerusalem).',
+    ],
+  },
+  {
+    id: 'q_clue_5',
+    text: 'Siapakah nama nabi yang dimaksud berdasarkan 4 petunjuk berikut?',
+    answer: 'Nabi Dawud AS',
+    type: 'clue',
+    category: 'Kisah 25 Nabi & Rasul',
+    points: 100,
+    clues: [
+      'Clue 1: Saat muda, aku berhasil mengalahkan panglima raksasa bernama Jalut dengan ketapel batu.',
+      'Clue 2: Aku memiliki suara yang sangat merdu hingga burung-burung dan gunung ikut bertasbih bersamaku.',
+      'Clue 3: Allah SWT memberiku mukjizat mampu melunakkan besi dengan tangan kosong tanpa api.',
+      'Clue 4: Allah SWT menurunkan kitab suci Zabur kepadaku dan putraku adalah Nabi Sulaiman AS.',
+    ],
+  },
+  {
+    id: 'q_clue_6',
+    text: 'Apakah nama ibadah agung berikut ini berdasarkan 4 petunjuk bertahap?',
+    answer: 'Ibadah Haji (Wukuf di Arafah)',
+    type: 'clue',
+    category: 'Fiqih & Ibadah',
+    points: 100,
+    clues: [
+      'Clue 1: Ibadah ini merupakan rukun Islam yang kelima dan diwajibkan sekali seumur hidup bagi yang mampu.',
+      'Clue 2: Pakaian khusus yang dikenakan saat memulainya berwarna putih tanpa jahitan bagi laki-laki.',
+      'Clue 3: Dilaksanakan pada bulan Dzulhijjah di Tanah Suci Mekkah dan sekitarnya.',
+      'Clue 4: Puncak rukunnya dilaksanakan pada tanggal 9 Dzulhijjah di Padang Arafah.',
+    ],
   },
 
-  // ==========================================
-  // 9. TIPE SOAL: AUDIO / SAMBUNG AYAT - 2 Soal
-  // ==========================================
-  { 
-    id: 'q_audio_1', 
-    text: 'Dengarkan lantunan potongan ayat suci berikut: "Inna a\'thainaakal kautsar...". Sambunglah ayat berikutnya sampai akhir surah!', 
-    answer: '"Fa shalli li rabbika wan-har. Inna syaani\'aka huwal abtar" (Surah Al-Kautsar ayat 2-3)', 
-    type: 'audio', 
-    category: 'Al-Qur\'an & Hadits', 
-    points: 100
-  },
-  { 
-    id: 'q_audio_2', 
-    text: 'Dengarkan penggalan ayat: "Wadh-dhuhaa, wal-laili idzaa sajaa...". Apakah nama surah tersebut dan berapakah total ayatnya?', 
-    answer: 'Surah Ad-Dhuha (Total 11 Ayat)', 
-    type: 'audio', 
-    category: 'Tajwid & Ulumul Qur\'an', 
-    points: 100
-  },
-
-  // ==========================================
-  // 10. TIPE SOAL: GAMBAR / OBSERVASI VISUAL - 2 Soal
-  // ==========================================
-  { 
-    id: 'q_gambar_1', 
-    text: 'Perhatikan gambar berikut. Bangunan bersejarah berkubah hijau (Green Dome) yang menjadi tempat pemakaman Rasulullah SAW ini berada di kompleks masjid apa?', 
-    answer: 'Masjid Nabawi (Madinah Al-Munawwarah)', 
-    type: 'gambar', 
-    category: 'Tarikh Islam & Sirah Nabawiyah', 
+  // =========================================================================
+  // 6. SOAL AUDIO / SAMBUNG AYAT (6 Soal - Siap Offline)
+  // =========================================================================
+  {
+    id: 'q_audio_1',
+    text: 'Dengarkan potongan ayat: "Inna a\'thainaakal kautsar...". Sambunglah ayat berikutnya sampai akhir surah!',
+    answer: '"Fa shalli li rabbika wan-har. Inna syaani\'aka huwal abtar" (Surah Al-Kautsar ayat 2-3)',
+    type: 'audio',
+    category: 'Al-Qur\'an & Hadits',
     points: 100,
-    questionImage: 'https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?w=800&auto=format&fit=crop&q=80'
   },
-  { 
-    id: 'q_gambar_2', 
-    text: 'Perhatikan gambar berikut. Bangunan Ka\'bah dan Masjidil Haram yang menjadi kiblat seluruh umat Islam di dunia terletak di kota mana?', 
-    answer: 'Kota Mekkah Al-Mukarramah (Arab Saudi)', 
-    type: 'gambar', 
-    category: 'Pengetahuan Umum & Sains', 
+  {
+    id: 'q_audio_2',
+    text: 'Dengarkan penggalan ayat: "Wadh-dhuhaa, wal-laili idzaa sajaa...". Sebutkan lanjutan ayat ke-3 beserta nama surahnya!',
+    answer: '"Maa wadda\'aka rabbuka wa maa qalaa" — Surah Ad-Dhuha',
+    type: 'audio',
+    category: 'Al-Qur\'an & Hadits',
     points: 100,
-    questionImage: 'https://images.unsplash.com/photo-1564769625905-50e93615e769?w=800&auto=format&fit=crop&q=80'
-  }
+  },
+  {
+    id: 'q_audio_3',
+    text: 'Dengarkan penggalan ayat: "Idzaa jaa\'a nashrullaahi wal-fath...". Sambunglah dua ayat berikutnya sampai akhir surah!',
+    answer: '"Wa ra\'aitan-naasa yadkhuluuna fii diinillaahi afwaajaa. Fasabbih bihamdi rabbika wastaghfirh, innahu kaana tawwaabaa" (Surah An-Nashr)',
+    type: 'audio',
+    category: 'Al-Qur\'an & Hadits',
+    points: 100,
+  },
+  {
+    id: 'q_audio_4',
+    text: 'Dengarkan potongan ayat: "Qul huwallaahu ahad, Allaahush-shamad...". Sebutkan hukum bacaan di akhir kata "Ahad" dan "Shamad" saat waqaf!',
+    answer: 'Qalqalah Kubra (pantulan besar karena waqaf di akhir ayat)',
+    type: 'audio',
+    category: 'Tajwid & Ulumul Qur\'an',
+    points: 100,
+  },
+  {
+    id: 'q_audio_5',
+    text: 'Dengarkan potongan ayat: "Wal-\'ashr, innal-insaana lafii khusr...". Sambunglah ayat ke-3 secara lengkap!',
+    answer: '"Illalladziina aamanuu wa \'amilush-shaalihaati wa tawaashau bil-haqqi wa tawaashau bish-shabr" (Surah Al-\'Ashr)',
+    type: 'audio',
+    category: 'Al-Qur\'an & Hadits',
+    points: 100,
+  },
+  {
+    id: 'q_audio_6',
+    text: 'Dengarkan potongan ayat: "Alam nasyrah laka shadrak, wa wadha\'naa \'anka wizrak...". Sebutkan nama surah dan total jumlah ayatnya!',
+    answer: 'Surah Al-Insyirah (Asy-Syarh), terdiri dari 8 ayat',
+    type: 'audio',
+    category: 'Tajwid & Ulumul Qur\'an',
+    points: 100,
+  },
 ];

@@ -16,13 +16,15 @@ import {
   playFanfareLongSound,
   playChantSample,
   playApplauseSound,
-  playDrumrollSound
+  playDrumrollSound,
+  playWheelTickSound
 } from '../lib/audio';
 import CelebrationEffects from '../components/CelebrationEffects';
 import AudioVisualizer from '../components/AudioVisualizer';
 import PodiumView from '../components/PodiumView';
 import EnvelopeSelector from '../components/EnvelopeSelector';
 import ConnectionWarning from '../components/ConnectionWarning';
+import ProjectorSpinStage from '../components/ProjectorSpinStage';
 import {
   BarChart,
   Bar,
@@ -114,6 +116,22 @@ export default function Dashboard() {
   const prevBuzzedRef = useRef<string | null>(null);
   const prevQuestionIdRef = useRef<string | null>(null);
   const prevScoresRef = useRef<Record<string, number>>({});
+
+  // Synchronized Real-Time Spin Wheel State for Projector Stage & Tema Card
+  const spinWheelRef = useRef<HTMLDivElement | null>(null);
+  const spinRotationRef = useRef<number>(0);
+  const lastHandledSpinIdRef = useRef<string | null>(null);
+  const spinRafRef = useRef<number | null>(null);
+  const spinDismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerKickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [isSpinningLive, setIsSpinningLive] = useState(false);
+  const [showSpinStage, setShowSpinStage] = useState(false);
+  const [liveSpinCategory, setLiveSpinCategory] = useState<string>('');
+  const [prevSpinCategory, setPrevSpinCategory] = useState<string>('');
+  const [nextSpinCategory, setNextSpinCategory] = useState<string>('');
+  const [spinProgress, setSpinProgress] = useState<number>(0);
+  const [pointerKick, setPointerKick] = useState<boolean>(false);
 
   useEffect(() => {
     if (roomId) {
@@ -240,6 +258,139 @@ export default function Dashboard() {
     };
   }, [roomId]);
 
+  // Real-time synchronized spin wheel animation loop driven by server spinWheelState
+  useEffect(() => {
+    const sw = gameState?.spinWheelState;
+
+    if (!sw) {
+      if (spinRafRef.current) cancelAnimationFrame(spinRafRef.current);
+      if (spinDismissTimerRef.current) clearTimeout(spinDismissTimerRef.current);
+      if (pointerKickTimerRef.current) clearTimeout(pointerKickTimerRef.current);
+      lastHandledSpinIdRef.current = null;
+      setIsSpinningLive(false);
+      setShowSpinStage(false);
+      setSpinProgress(0);
+      setPointerKick(false);
+      return;
+    }
+
+    if (sw.spinId === lastHandledSpinIdRef.current) {
+      return;
+    }
+
+    lastHandledSpinIdRef.current = sw.spinId;
+
+    if (spinRafRef.current) cancelAnimationFrame(spinRafRef.current);
+    if (spinDismissTimerRef.current) clearTimeout(spinDismissTimerRef.current);
+
+    const items = sw.items && sw.items.length > 0
+      ? sw.items
+      : ['Aqidah & Tauhid', 'Fiqih & Ibadah', "Al-Qur'an & Hadits", 'Tarikh Islam'];
+    const count = items.length;
+    const sliceAngle = 360 / count;
+    const targetIdx = Math.min(Math.max(0, sw.targetIndex), count - 1);
+
+    if (!sw.isSpinning) {
+      setIsSpinningLive(false);
+      setLiveSpinCategory(sw.targetCategory);
+      setPrevSpinCategory(items[(targetIdx - 1 + count) % count]);
+      setNextSpinCategory(items[(targetIdx + 1) % count]);
+      setSpinProgress(1);
+      return;
+    }
+
+    setIsSpinningLive(true);
+    setShowSpinStage(true);
+    setSpinProgress(0);
+
+    const sliceCenterAngle = targetIdx * sliceAngle + sliceAngle / 2;
+    const desiredMod = (360 - sliceCenterAngle + 360) % 360;
+    const startRot = spinRotationRef.current;
+    const currentMod = ((startRot % 360) + 360) % 360;
+    const deltaMod = (desiredMod - currentMod + 360) % 360;
+    const extraSpins = 6;
+    const targetRot = startRot + extraSpins * 360 + deltaMod;
+
+    const duration = Math.max(1500, sw.durationMs || 5200);
+    const startTime = performance.now();
+    let lastSliceIdx = -1;
+    let lastPercent = -1;
+
+    const animate = (now: number) => {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - t, 4.2);
+      const currentRot = startRot + (targetRot - startRot) * eased;
+
+      spinRotationRef.current = currentRot;
+      if (spinWheelRef.current) {
+        spinWheelRef.current.style.transform = `rotate(${currentRot}deg)`;
+      }
+
+      const pointerAngle = ((360 - (currentRot % 360)) + 360) % 360;
+      const currentIdx = Math.floor(pointerAngle / sliceAngle) % count;
+
+      if (currentIdx !== lastSliceIdx) {
+        lastSliceIdx = currentIdx;
+        setLiveSpinCategory(items[currentIdx]);
+        setPrevSpinCategory(items[(currentIdx - 1 + count) % count]);
+        setNextSpinCategory(items[(currentIdx + 1) % count]);
+
+        setPointerKick(true);
+        if (pointerKickTimerRef.current) clearTimeout(pointerKickTimerRef.current);
+        pointerKickTimerRef.current = setTimeout(() => setPointerKick(false), 75);
+
+        if (audioEnabledRef.current) {
+          playWheelTickSound();
+        }
+      }
+
+      const pct = Math.round(t * 100);
+      if (pct !== lastPercent) {
+        lastPercent = pct;
+        setSpinProgress(t);
+      }
+
+      if (t < 1) {
+        spinRafRef.current = requestAnimationFrame(animate);
+      } else {
+        spinRotationRef.current = targetRot;
+        if (spinWheelRef.current) {
+          spinWheelRef.current.style.transform = `rotate(${targetRot}deg)`;
+        }
+        setLiveSpinCategory(sw.targetCategory);
+        setPrevSpinCategory(items[(targetIdx - 1 + count) % count]);
+        setNextSpinCategory(items[(targetIdx + 1) % count]);
+        setSpinProgress(1);
+        setIsSpinningLive(false);
+        spinRafRef.current = null;
+
+        if (audioEnabledRef.current) {
+          playRevealSound();
+        }
+
+        spinDismissTimerRef.current = setTimeout(() => {
+          setShowSpinStage(false);
+        }, 3200);
+      }
+    };
+
+    spinRafRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      if (spinRafRef.current) cancelAnimationFrame(spinRafRef.current);
+    };
+  }, [gameState?.spinWheelState]);
+
+  // Dismiss spin stage immediately if a new active question or Pengumuman phase takes precedence
+  useEffect(() => {
+    if (gameState?.activeQuestion || gameState?.gamePhase === 'Pengumuman') {
+      if (!gameState?.spinWheelState?.isSpinning) {
+        setShowSpinStage(false);
+      }
+    }
+  }, [gameState?.activeQuestion?.id, gameState?.gamePhase, gameState?.spinWheelState?.isSpinning]);
+
   const enableAudio = () => {
     setAudioEnabled(true);
     playTickSound();
@@ -267,10 +418,12 @@ export default function Dashboard() {
 
   const chartData = useMemo(() => {
     if (!gameState?.groups) return [];
+    const total = gameState.groups.length;
+    const maxLen = total > 8 ? 8 : 13;
     return gameState.groups.map((g, idx) => ({
       id: g.id,
       name: g.name,
-      shortName: g.name.length > 13 ? `${g.name.slice(0, 11)}…` : g.name,
+      shortName: g.name.length > maxLen ? `${g.name.slice(0, maxLen - 1)}…` : g.name,
       score: g.score,
       color: GROUP_COLORS[idx % GROUP_COLORS.length].main,
       lightColor: GROUP_COLORS[idx % GROUP_COLORS.length].light,
@@ -496,6 +649,28 @@ export default function Dashboard() {
                   className="h-full w-full relative z-10"
                 >
                   <PodiumView groups={groups} />
+                </motion.div>
+              ) : showSpinStage && gameState.spinWheelState ? (
+                <motion.div
+                  key={`spin-stage-${gameState.spinWheelState.spinId}`}
+                  initial={{ opacity: 0, scale: 0.97 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.97 }}
+                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  className="h-full w-full relative z-10"
+                >
+                  <ProjectorSpinStage
+                    items={gameState.spinWheelState.items}
+                    isSpinning={isSpinningLive}
+                    liveCategory={liveSpinCategory}
+                    prevCategory={prevSpinCategory}
+                    nextCategory={nextSpinCategory}
+                    targetCategory={gameState.spinWheelState.targetCategory}
+                    spinProgress={spinProgress}
+                    pointerKick={pointerKick}
+                    wheelRef={spinWheelRef}
+                    initialRotation={spinRotationRef.current}
+                  />
                 </motion.div>
               ) : gameState.gamePhase === 'Soal Wajib' && !activeQuestion ? (
                 <motion.div
@@ -809,45 +984,71 @@ export default function Dashboard() {
             </div>
 
             {/* Spin Wheel Category Card */}
-            <div className="bg-[#0D1422]/95 rounded-2xl border border-slate-800/90 p-4 flex flex-col justify-between relative overflow-hidden shadow-xl">
+            <div
+              className={cn(
+                'rounded-2xl border p-4 flex flex-col justify-between relative overflow-hidden shadow-xl transition-colors duration-200',
+                isSpinningLive
+                  ? 'bg-amber-950/35 border-amber-400/70'
+                  : 'bg-[#0D1422]/95 border-slate-800/90'
+              )}
+            >
               <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
                 <span className="flex items-center gap-1.5 text-amber-400">
-                  <Compass size={13} />
+                  <Compass size={13} className={isSpinningLive ? 'animate-spin' : ''} />
                   <span>Tema Pilihan</span>
                 </span>
-                <span className="text-[11px] text-slate-500">Spin</span>
+                <span
+                  className={cn(
+                    'text-[11px] font-bold',
+                    isSpinningLive
+                      ? 'text-amber-300'
+                      : spinWheelResult
+                      ? 'text-emerald-400'
+                      : 'text-slate-500'
+                  )}
+                >
+                  {isSpinningLive ? 'Mengacak' : spinWheelResult ? 'Terpilih' : 'Spin'}
+                </span>
               </div>
 
               <div className="my-auto text-center flex flex-col items-center justify-center px-1">
-                <AnimatePresence mode="wait">
-                  {spinWheelResult ? (
-                    <motion.div
-                      key={spinWheelResult}
-                      initial={{ scale: 0.9, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.9, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      className="flex flex-col items-center"
-                    >
-                      <h4 className="font-display text-base md:text-lg font-black text-white leading-snug line-clamp-2 text-balance">
-                        {spinWheelResult}
-                      </h4>
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="spin-empty"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="flex flex-col items-center text-slate-500"
-                    >
-                      <span className="text-xs font-medium">Menunggu putaran roda tema</span>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                {isSpinningLive ? (
+                  <div className="flex flex-col items-center w-full">
+                    <h4 className="font-display text-base md:text-lg font-black text-amber-300 leading-snug line-clamp-2 text-balance">
+                      {liveSpinCategory || 'Memutar…'}
+                    </h4>
+                  </div>
+                ) : (
+                  <AnimatePresence mode="wait">
+                    {spinWheelResult ? (
+                      <motion.div
+                        key={spinWheelResult}
+                        initial={{ scale: 0.9, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.9, opacity: 0 }}
+                        transition={{ duration: 0.22 }}
+                        className="flex flex-col items-center"
+                      >
+                        <h4 className="font-display text-base md:text-lg font-black text-white leading-snug line-clamp-2 text-balance">
+                          {spinWheelResult}
+                        </h4>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="spin-empty"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="flex flex-col items-center text-slate-500"
+                      >
+                        <span className="text-xs font-medium">Menunggu putaran roda tema</span>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                )}
               </div>
 
               <div className="text-[11px] text-slate-500 text-center">
-                Kategori aktif soal
+                {isSpinningLive ? 'Sinkron real-time dengan operator' : 'Kategori aktif soal'}
               </div>
             </div>
           </div>
@@ -943,9 +1144,9 @@ export default function Dashboard() {
 
             {/* Bottom Group Scoreboard Cards */}
             <div
-              className="grid gap-2 pt-3 border-t border-slate-800/90 shrink-0 mt-1"
+              className="grid gap-1.5 pt-3 border-t border-slate-800/90 shrink-0 mt-1"
               style={{
-                gridTemplateColumns: `repeat(${Math.min(Math.max(groups.length, 1), 5)}, minmax(0, 1fr))`
+                gridTemplateColumns: `repeat(${groups.length > 5 ? 6 : Math.max(groups.length, 1)}, minmax(0, 1fr))`
               }}
             >
               {groups.map((g, idx) => {
@@ -958,7 +1159,7 @@ export default function Dashboard() {
                   <div
                     key={g.id}
                     className={cn(
-                      'px-2.5 py-2 rounded-xl border text-center transition-all flex flex-col justify-between gap-1',
+                      'px-2 py-1.5 rounded-xl border text-center transition-all flex flex-col justify-between gap-0.5',
                       isBuzzed
                         ? 'bg-amber-500/15 border-amber-400 ring-1 ring-amber-400/50'
                         : isLeader

@@ -6,6 +6,7 @@ import JSZip from 'jszip';
 import { createServer as createViteServer } from 'vite';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
+import { DEFAULT_QUESTIONS } from './src/data/defaultQuestions';
 
 async function startServer() {
   const app = express();
@@ -76,229 +77,14 @@ async function startServer() {
       { id: 'g2', name: 'Kelompok 2', score: 0 },
       { id: 'g3', name: 'Kelompok 3', score: 0 },
     ],
-    questions: [
-      // === AMPLOP A (Soal Wajib) ===
-      { 
-        id: 'q1', 
-        text: 'Apakah arti dari sifat wajib bagi Allah SWT "Wujud" dan "Qidam"?', 
-        answer: 'Wujud artinya Ada, Qidam artinya Terdahulu / Tidak Berawal', 
-        type: 'wajib', 
-        category: 'Aqidah & Tauhid', 
-        points: 100,
-        packet: 'Amplop A'
-      },
-      { 
-        id: 'q2', 
-        text: 'Sebutkan 3 perkara yang membatalkan ibadah puasa menurut fiqih Islam!', 
-        answer: '1. Makan/minum dengan sengaja, 2. Muntah dengan sengaja, 3. Keluar darah haid atau nifas', 
-        type: 'wajib', 
-        category: 'Fiqih & Ibadah', 
-        points: 100,
-        packet: 'Amplop A'
-      },
-
-      // === AMPLOP B (Soal Wajib) ===
-      { 
-        id: 'q3', 
-        text: 'Berapakah jumlah ayat dalam Surah Al-Fatihah dan termasuk golongan surah apa (Makkiyah atau Madaniyah)?', 
-        answer: '7 Ayat, tergolong surah Makkiyah', 
-        type: 'wajib', 
-        category: 'Al-Qur\'an & Hadits', 
-        points: 100,
-        packet: 'Amplop B'
-      },
-      { 
-        id: 'q4', 
-        text: 'Di kota manakah Rasulullah SAW dilahirkan dan pada tahun peristiwa apa?', 
-        answer: 'Kota Mekkah, pada Tahun Gajah (571 Masehi)', 
-        type: 'wajib', 
-        category: 'Tarikh Islam & Sirah Nabawiyah', 
-        points: 100,
-        packet: 'Amplop B'
-      },
-
-      // === AMPLOP C (Soal Wajib) ===
-      { 
-        id: 'q5', 
-        text: 'Sebutkan nama 5 nabi dan rasul yang bergelar Ulul Azmi!', 
-        answer: 'Nabi Nuh AS, Nabi Ibrahim AS, Nabi Musa AS, Nabi Isa AS, Nabi Muhammad SAW', 
-        type: 'wajib', 
-        category: 'Kisah 25 Nabi & Rasul', 
-        points: 100,
-        packet: 'Amplop C'
-      },
-      { 
-        id: 'q6', 
-        text: 'Siapakah nama sahabat Nabi yang bergelar "Dzun Nurain" (Pemilik Dua Cahaya) dan memimpin pembukuan mushaf Al-Qur\'an?', 
-        answer: 'Utsman bin Affan R.A.', 
-        type: 'wajib', 
-        category: 'Khulafaur Rasyidin & Sahabat', 
-        points: 100,
-        packet: 'Amplop C'
-      },
-
-      // === AMPLOP D (Soal Wajib) ===
-      { 
-        id: 'q7', 
-        text: 'Apakah hukum bacaan tajwid apabila Nun Mati atau Tanwin bertemu dengan huruf Ba (ب) dan bagaimana cara membacanya?', 
-        answer: 'Iqlab, dibaca dengan mengganti bunyi nun/tanwin menjadi mim (م) disertai dengung/ghunnah', 
-        type: 'wajib', 
-        category: 'Tajwid & Ulumul Qur\'an', 
-        points: 100,
-        packet: 'Amplop D'
-      },
-      { 
-        id: 'q8', 
-        text: 'Siapakah ilmuwan muslim penemu angka Nol dan peletak dasar ilmu Aljabar modern?', 
-        answer: 'Muhammad bin Musa Al-Khawarizmi (Al-Khawarizmi)', 
-        type: 'wajib', 
-        category: 'Pengetahuan Umum & Sains', 
-        points: 100,
-        packet: 'Amplop D'
-      },
-
-      // === TIPE SOAL: LEMPAR ===
-      { 
-        id: 'q9', 
-        text: 'Apakah nama shalat sunnah muakkad yang dikerjakan pada malam hari setelah shalat Isya khusus pada bulan suci Ramadhan?', 
-        answer: 'Shalat Tarawih dan Shalat Witir', 
-        type: 'lempar', 
-        category: 'Fiqih & Ibadah', 
-        points: 100 
-      },
-      { 
-        id: 'q10', 
-        text: 'Nabi yang selamat dari kobaran api besar yang dinyalakan oleh Raja Namrud karena api menjadi dingin dan menyelamatkan adalah?', 
-        answer: 'Nabi Ibrahim AS', 
-        type: 'lempar', 
-        category: 'Kisah 25 Nabi & Rasul', 
-        points: 100 
-      },
-
-      // === TIPE SOAL: REBUTAN ===
-      { 
-        id: 'q11', 
-        text: 'Peristiwa agung perjalanan malam hari Rasulullah SAW dari Masjidil Haram ke Masjidil Aqsha lalu naik ke Sidratul Muntaha disebut peristiwa?', 
-        answer: 'Isra\' dan Mi\'raj', 
-        type: 'rebutan', 
-        category: 'Tarikh Islam & Sirah Nabawiyah', 
-        points: 100 
-      },
-      { 
-        id: 'q12', 
-        text: 'Sebutkan nama malaikat yang bertugas membagikan rezeki serta mengatur hujan dan tanaman!', 
-        answer: 'Malaikat Mikail AS', 
-        type: 'rebutan', 
-        category: 'Aqidah & Tauhid', 
-        points: 100 
-      },
-
-      // === TIPE SOAL: PILIHAN GANDA ===
-      { 
-        id: 'q13', 
-        text: 'Surah dalam Al-Qur\'an yang tidak diawali dengan bacaan Basmalah (Bismillahirrahmanirrahim) adalah?', 
-        answer: 'A. Surah At-Taubah', 
-        type: 'pilihan_ganda', 
-        category: 'Al-Qur\'an & Hadits', 
-        points: 100,
-        options: [
-          'A. Surah At-Taubah',
-          'B. Surah Al-Anfal',
-          'C. Surah Yunus',
-          'D. Surah Al-Kahfi'
-        ],
-        correctOption: 'A'
-      },
-      { 
-        id: 'q14', 
-        text: 'Ibnu Sina dalam peradaban dunia barat dikenal dengan sebutan bapak kedokteran modern yaitu?', 
-        answer: 'B. Avicenna', 
-        type: 'pilihan_ganda', 
-        category: 'Pengetahuan Umum & Sains', 
-        points: 100,
-        options: [
-          'A. Averroes',
-          'B. Avicenna',
-          'C. Alhazen',
-          'D. Rhazes'
-        ],
-        correctOption: 'B'
-      },
-
-      // === TIPE SOAL: CLUE (TEBAK CLUE BERTAHAP) ===
-      { 
-        id: 'q15', 
-        text: 'Siapakah sosok sahabat Nabi agung berikut ini berdasarkan petunjuk bertahap?', 
-        answer: 'Umar bin Khattab R.A.', 
-        type: 'clue', 
-        category: 'Khulafaur Rasyidin & Sahabat', 
-        points: 100,
-        clues: [
-          'Clue 1: Aku adalah sahabat Nabi yang masuk Islam di masa awal dan bergelar Al-Faruq (Pembeda kebenaran dan kebatilan).',
-          'Clue 2: Di masa kepemimpinanku, penanggalan kalender Hijriyah pertama kali diresmikan dan diberlakukan.',
-          'Clue 3: Aku menjadi Khalifah kedua menggantikan Abu Bakar Ash-Shiddiq R.A.',
-          'Clue 4: Makamku berada di samping makam Rasulullah SAW dan Abu Bakar di Masjid Nabawi Madinah.'
-        ]
-      },
-      { 
-        id: 'q16', 
-        text: 'Siapakah nama nabi yang dimaksud berdasarkan 4 petunjuk bertahap berikut?', 
-        answer: 'Nabi Yusuf AS', 
-        type: 'clue', 
-        category: 'Kisah 25 Nabi & Rasul', 
-        points: 100,
-        clues: [
-          'Clue 1: Aku pernah dimasukkan ke dalam sumur oleh saudara-saudaraku karena rasa cemburu.',
-          'Clue 2: Allah SWT menganugerahiku ketampanan luar biasa dan mukjizat menakwilkan (menafsirkan) mimpi.',
-          'Clue 3: Aku diangkat menjadi bendahara dan menteri urusan pangan/ekonomi di negeri Mesir.',
-          'Clue 4: Ayahku adalah Nabi Ya\'qub AS dan kakek buyutku adalah Nabi Ibrahim AS.'
-        ]
-      },
-
-      // === TIPE SOAL: AUDIO / SAMBUNG AYAT ===
-      { 
-        id: 'q17', 
-        text: 'Dengarkan lantunan potongan ayat suci berikut: "Inna a\'thainaakal kautsar...". Sambunglah ayat berikutnya sampai akhir surah!', 
-        answer: '"Fa shalli li rabbika wan-har. Inna syaani\'aka huwal abtar" (Surah Al-Kautsar ayat 2-3)', 
-        type: 'audio', 
-        category: 'Al-Qur\'an & Hadits', 
-        points: 100
-      },
-      { 
-        id: 'q18', 
-        text: 'Dengarkan penggalan ayat: "Wadh-dhuhaa, wal-laili idzaa sajaa...". Apakah nama surah tersebut dan berapakah total ayatnya?', 
-        answer: 'Surah Ad-Dhuha (Total 11 Ayat)', 
-        type: 'audio', 
-        category: 'Tajwid & Ulumul Qur\'an', 
-        points: 100
-      },
-
-      // === TIPE SOAL: GAMBAR / OBSERVASI VISUAL ===
-      { 
-        id: 'q19', 
-        text: 'Perhatikan gambar berikut. Bangunan bersejarah berkubah hijau (Green Dome) yang menjadi tempat pemakaman Rasulullah SAW ini berada di kompleks masjid apa?', 
-        answer: 'Masjid Nabawi (Madinah Al-Munawwarah)', 
-        type: 'gambar', 
-        category: 'Tarikh Islam & Sirah Nabawiyah', 
-        points: 100,
-        questionImage: 'https://images.unsplash.com/photo-1591604129939-f1efa4d9f7fa?w=800&auto=format&fit=crop&q=80'
-      },
-      { 
-        id: 'q20', 
-        text: 'Perhatikan gambar berikut. Bangunan Ka\'bah dan Masjidil Haram yang menjadi kiblat seluruh umat Islam di dunia terletak di kota mana?', 
-        answer: 'Kota Mekkah Al-Mukarramah (Arab Saudi)', 
-        type: 'gambar', 
-        category: 'Pengetahuan Umum & Sains', 
-        points: 100,
-        questionImage: 'https://images.unsplash.com/photo-1564769625905-50e93615e769?w=800&auto=format&fit=crop&q=80'
-      },
-    ],
+    questions: DEFAULT_QUESTIONS.map(q => ({ ...q })),
     activeQuestion: null,
     timer: 0,
     isTimerRunning: false,
     buzzerEnabled: false,
     buzzedGroupId: null,
     spinWheelResult: null,
+    spinWheelState: null as any,
     revealAnswer: false,
     customCategories: [] as string[],
     gamePhase: 'Persiapan',
@@ -314,6 +100,7 @@ async function startServer() {
   // Stores gameState per room code
   const rooms = new Map<string, any>();
   const timerIntervals = new Map<string, NodeJS.Timeout>();
+  const spinTimeouts = new Map<string, NodeJS.Timeout>();
   const normalizeRoomId = (id: string | null | undefined): string => {
     if (!id || typeof id !== 'string') return 'DEFAULT';
     const clean = id.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
@@ -504,10 +291,76 @@ async function startServer() {
        }
     });
     
+    socket.on('admin:startSpinWheel', (payload?: { items?: string[]; durationMs?: number }) => {
+       if (!currentRoom) return;
+       const roomToEmit = currentRoom;
+       const gameState = getGameState(roomToEmit);
+
+       if (spinTimeouts.has(roomToEmit)) {
+         clearTimeout(spinTimeouts.get(roomToEmit));
+         spinTimeouts.delete(roomToEmit);
+       }
+
+       const rawItems = Array.isArray(payload?.items) && payload.items.length > 0
+         ? payload.items.map(s => String(s).trim()).filter(Boolean)
+         : Array.from(new Set([
+             ...gameState.questions.map((q: any) => q.category || 'Umum'),
+             ...(gameState.customCategories || []),
+           ]));
+
+       const wheelItems = rawItems.length === 0
+         ? ['Kosong', 'Kosong', 'Kosong', 'Kosong']
+         : rawItems.length < 4
+         ? [...rawItems, ...rawItems, ...rawItems, ...rawItems].slice(0, 8)
+         : rawItems;
+
+       const targetIndex = Math.floor(Math.random() * wheelItems.length);
+       const targetCategory = wheelItems[targetIndex];
+       const durationMs = typeof payload?.durationMs === 'number' && payload.durationMs >= 1500
+         ? payload.durationMs
+         : 5200;
+
+       const spinId = `spin_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+       gameState.spinWheelState = {
+         isSpinning: true,
+         items: wheelItems,
+         targetIndex,
+         targetCategory,
+         durationMs,
+         startedAt: Date.now(),
+         spinId,
+       };
+
+       io.to(roomToEmit).emit('gameState', gameState);
+
+       const timeout = setTimeout(() => {
+         spinTimeouts.delete(roomToEmit);
+         const latestState = getGameState(roomToEmit);
+         if (latestState.spinWheelState?.spinId === spinId) {
+           latestState.spinWheelState = {
+             ...latestState.spinWheelState,
+             isSpinning: false,
+           };
+           latestState.spinWheelResult = targetCategory;
+           io.to(roomToEmit).emit('gameState', latestState);
+         }
+       }, durationMs);
+
+       spinTimeouts.set(roomToEmit, timeout);
+    });
+
     socket.on('admin:spinWheel', (result) => {
        if (!currentRoom) return;
        const gameState = getGameState(currentRoom);
+       if (result === null && spinTimeouts.has(currentRoom)) {
+         clearTimeout(spinTimeouts.get(currentRoom));
+         spinTimeouts.delete(currentRoom);
+       }
        gameState.spinWheelResult = result;
+       if (result === null) {
+         gameState.spinWheelState = null;
+       }
        io.to(currentRoom).emit('gameState', gameState);
     });
 
