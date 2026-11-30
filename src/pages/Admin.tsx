@@ -782,15 +782,24 @@ export default function Admin() {
                        )}
                      </div>
 
-                     {/* Calculating current points to award */}
+                     {/* Calculating current points to award / deduct */}
                      {(() => {
                        const respondentId = buzzedGroupId || gameState.activeTurnGroupId;
                        const respondent = groups.find(g => g.id === respondentId);
+                       const activeBet =
+                         gameState.gamePhase === 'Taruhan Poin' &&
+                         respondentId &&
+                         gameState.groupBets &&
+                         typeof gameState.groupBets[respondentId] === 'number' &&
+                         gameState.groupBets[respondentId] > 0
+                           ? gameState.groupBets[respondentId]
+                           : 0;
                        const currentPoints = activeQuestion.type === 'clue'
                          ? Math.max(25, activeQuestion.points - ((gameState.activeClueIndex || 0) * 25))
-                         : (gameState.groupBets && respondentId && gameState.groupBets[respondentId])
-                         ? gameState.groupBets[respondentId]
+                         : activeBet > 0
+                         ? activeBet
                          : activeQuestion.points;
+                       const penaltyPoints = activeBet > 0 ? activeBet : 25;
 
                        return (
                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
@@ -835,14 +844,14 @@ export default function Admin() {
                                  socket.emit('admin:judgeAnswer', {
                                    groupId: respondentId,
                                    isCorrect: false,
-                                   deductPoints: 25
+                                   deductPoints: penaltyPoints
                                  });
                                }
                              }}
                              className="py-3 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs flex flex-col items-center justify-center gap-1 shadow active:scale-95 transition-all"
                            >
                              <XCircle size={18} />
-                             <span>SALAH & MINUS (-25 pt)</span>
+                             <span>{activeBet > 0 ? `SALAH TARUHAN (-${penaltyPoints} pt)` : 'SALAH & MINUS (-25 pt)'}</span>
                            </button>
 
                            <button
@@ -1242,7 +1251,7 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
   };
 
   const handleLoadDefaultQuestions = () => {
-    if (confirm('Muat bank soal lengkap untuk 10-12 kelompok (83 soal: 12 Amplop Wajib A–L @3 soal, 12 Lempar, 15 Rebutan, 8 Pilihan Ganda, 6 Clue, dan 6 Audio)?')) {
+    if (confirm('Muat bank soal lengkap untuk 10-12 kelompok (87 soal: 12 Amplop Wajib A–L berjenjang Menengah–Susah @3 soal, 12 Lempar Nalar, 15 Rebutan Jebakan, 12 Pilihan Ganda Taruhan Poin, 6 Clue, dan 6 Audio)?')) {
       socket.emit('admin:updateQuestions', DEFAULT_QUESTIONS.map(q => ({ ...q })));
       socket.emit('admin:resetUsedQuestions');
     }
@@ -1737,10 +1746,10 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
             type="button"
             onClick={handleLoadDefaultQuestions}
             className="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-2 rounded-lg font-medium text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
-            title="Muat 83 soal lengkap termasuk 12 Amplop Wajib (A–L) untuk 10–12 kelompok"
+            title="Muat 87 soal lengkap termasuk 12 Amplop Wajib (A–L) berjenjang, Lempar Nalar, Rebutan Jebakan, dan Pilihan Ganda Taruhan Poin"
           >
             <Sparkles size={13} className="text-blue-600" />
-            <span>Muat Paket 83 Soal (12 Amplop)</span>
+            <span>Muat Paket 87 Soal (12 Amplop)</span>
           </button>
 
           {/* Batch operations */}
