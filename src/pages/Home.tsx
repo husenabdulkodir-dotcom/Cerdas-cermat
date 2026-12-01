@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Trophy, Settings, Users, LogOut, Bell } from 'lucide-react';
+import { Trophy, Settings, LogOut, Bell, Check } from 'lucide-react';
 import { socket } from '../lib/socket';
 import { GameState } from '../types';
 import ConnectionWarning from '../components/ConnectionWarning';
@@ -8,6 +8,37 @@ import ConnectionWarning from '../components/ConnectionWarning';
 export default function Home() {
   const { roomId } = useParams<{ roomId: string }>();
   const [gameState, setGameState] = useState<GameState | null>(null);
+  const [copiedGroupId, setCopiedGroupId] = useState<string | null>(null);
+
+  const handleCopyLink = async (groupId: string, url: string) => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = url;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      setCopiedGroupId(groupId);
+      setTimeout(() => setCopiedGroupId(prev => (prev === groupId ? null : prev)), 2000);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setCopiedGroupId(groupId);
+      setTimeout(() => setCopiedGroupId(prev => (prev === groupId ? null : prev)), 2000);
+    }
+  };
 
   useEffect(() => {
     if (roomId) {
@@ -99,6 +130,7 @@ export default function Home() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {(gameState?.groups || []).map((group, idx) => {
                 const groupUrl = `${window.location.origin}/${roomId}/group/${group.id}`;
+                const isCopied = copiedGroupId === group.id;
                 return (
                   <div
                     key={group.id}
@@ -112,15 +144,26 @@ export default function Home() {
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.preventDefault();
-                          navigator.clipboard.writeText(groupUrl);
-                          alert(`Link Bel ${group.name} berhasil disalin:\n${groupUrl}`);
+                          handleCopyLink(group.id, groupUrl);
                         }}
-                        className="p-1.5 text-slate-400 hover:text-slate-700 bg-white border border-slate-200 rounded-lg hover:border-slate-300 text-xs font-semibold cursor-pointer"
+                        className={`p-1.5 border rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1 transition-colors ${
+                          isCopied
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                            : 'text-slate-500 hover:text-slate-700 bg-white border-slate-200 hover:border-slate-300'
+                        }`}
                         title="Salin Link Bel"
                       >
-                        Salin
+                        {isCopied ? (
+                          <>
+                            <Check size={12} />
+                            <span>Tersalin</span>
+                          </>
+                        ) : (
+                          <span>Salin</span>
+                        )}
                       </button>
                       <Link
                         to={`/${roomId}/group/${group.id}`}

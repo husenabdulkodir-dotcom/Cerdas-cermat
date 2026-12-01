@@ -13,6 +13,18 @@ export default function AudioVisualizer({ audioUrl }: AudioVisualizerProps) {
   const [audioObj, setAudioObj] = useState<HTMLAudioElement | null>(null);
 
   useEffect(() => {
+    setIsPlaying(false);
+    setAudioObj(prev => {
+      if (prev) {
+        prev.pause();
+        prev.currentTime = 0;
+      }
+      return null;
+    });
+    stopChantSample();
+  }, [audioUrl]);
+
+  useEffect(() => {
     return () => {
       stopChantSample();
       if (audioObj) {
@@ -34,7 +46,14 @@ export default function AudioVisualizer({ audioUrl }: AudioVisualizerProps) {
       if (audioUrl) {
         const a = new Audio(audioUrl);
         a.onended = () => setIsPlaying(false);
-        a.play().catch(e => console.error("Audio play error", e));
+        a.onerror = () => {
+          setAudioObj(null);
+          playChantSample(() => setIsPlaying(false));
+        };
+        a.play().catch(() => {
+          setAudioObj(null);
+          playChantSample(() => setIsPlaying(false));
+        });
         setAudioObj(a);
         setIsPlaying(true);
       } else {

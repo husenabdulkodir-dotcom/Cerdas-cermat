@@ -9,10 +9,12 @@ export default function Landing() {
   const [roomCode, setRoomCode] = useState('');
   const [isZipping, setIsZipping] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const handleDownload = async () => {
     setIsZipping(true);
+    setDownloadError(null);
     try {
       const res = await fetch('/api/download-zip');
       const contentType = res.headers.get('content-type') || '';
@@ -45,10 +47,10 @@ export default function Landing() {
         return;
       }
 
-      window.location.href = '/api/download-zip';
+      setDownloadError('Gagal mengunduh arsip ZIP. Pastikan server aktif lalu coba kembali.');
     } catch (err) {
       console.error('Download error:', err);
-      window.location.href = '/api/download-zip';
+      setDownloadError('Gagal mengunduh arsip ZIP. Periksa koneksi server Anda.');
     } finally {
       setIsZipping(false);
     }
@@ -159,8 +161,11 @@ export default function Landing() {
               </>
             )}
           </button>
+          {downloadError && (
+            <p className="text-[11px] font-semibold text-rose-600 mt-1.5 text-center">{downloadError}</p>
+          )}
           <span className="text-[10px] text-slate-400 mt-1.5 text-center">
-            File ZIP lengkap (server.ts, React, bank 20 soal, audio & instalan pendukung)
+            File ZIP lengkap (server.ts, React, bank 87 soal, audio & instalan pendukung)
           </span>
         </div>
 

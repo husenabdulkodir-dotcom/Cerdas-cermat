@@ -27,20 +27,43 @@ import {
   Users,
   Check,
   RotateCcw,
-  EyeOff,
-  Eye,
   Search,
-  Filter,
-  Layers,
-  ListFilter,
   X,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  AlertTriangle,
+  Loader2
 } from 'lucide-react';
 import { cn, compressImage, formatImageUrl } from '../lib/utils';
 import SpinWheel from '../components/SpinWheel';
 import ConnectionWarning from '../components/ConnectionWarning';
 import { DEFAULT_QUESTIONS, STANDARD_CATEGORIES, STANDARD_ENVELOPES } from '../data/defaultQuestions';
+
+type ToastMessage = {
+  id: number;
+  type: 'success' | 'error' | 'info';
+  text: string;
+};
+
+type ConfirmDialogConfig = {
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  secondaryLabel?: string;
+  cancelLabel?: string;
+  variant?: 'danger' | 'primary' | 'amber';
+  onConfirm: () => void;
+  onSecondary?: () => void;
+};
+
+type PromptDialogConfig = {
+  title: string;
+  label: string;
+  initialValue: string;
+  inputType?: 'text' | 'number';
+  confirmLabel?: string;
+  onSubmit: (value: string) => void;
+};
 
 export default function Admin() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -55,7 +78,30 @@ export default function Admin() {
   const [searchControlQuery, setSearchControlQuery] = useState<string>('');
   const [newCustomCategory, setNewCustomCategory] = useState('');
   const [betAmounts, setBetAmounts] = useState<Record<string, number>>({});
+  const [savedBetGroupId, setSavedBetGroupId] = useState<string | null>(null);
   const [hideUsedQuestions, setHideUsedQuestions] = useState<boolean>(false);
+
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogConfig | null>(null);
+  const [promptDialog, setPromptDialog] = useState<PromptDialogConfig | null>(null);
+  const [promptValue, setPromptValue] = useState<string>('');
+
+  const notify = (type: ToastMessage['type'], text: string) => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts(prev => [...prev.slice(-3), { id, type, text }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 3500);
+  };
+
+  const askConfirm = (config: ConfirmDialogConfig) => {
+    setConfirmDialog(config);
+  };
+
+  const askPrompt = (config: PromptDialogConfig) => {
+    setPromptValue(config.initialValue);
+    setPromptDialog(config);
+  };
 
   useEffect(() => {
     if (gameState?.spinWheelResult) {
@@ -85,8 +131,17 @@ export default function Admin() {
     socket.emit('requestGameState', roomId);
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Shortcut only applies if we aren't typing in an input
-      if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
+      // Shortcut disabled while typing in form controls or when a modal is open
+      const activeTag = document.activeElement?.tagName;
+      if (
+        activeTag === 'INPUT' ||
+        activeTag === 'TEXTAREA' ||
+        activeTag === 'SELECT' ||
+        (document.activeElement as HTMLElement | null)?.isContentEditable ||
+        document.querySelector('[data-admin-modal="true"]')
+      ) {
+        return;
+      }
       
       if (e.key === 'Escape') {
         socket.emit('admin:resetBuzzer');
@@ -169,9 +224,16 @@ export default function Admin() {
   };
 
   const handleResetUsedQuestions = () => {
-    if (confirm('Yakin ingin mereset tanda "Sudah Digunakan" pada semua soal? Semua soal akan kembali ditandai sebagai belum digunakan.')) {
-      socket.emit('admin:resetUsedQuestions');
-    }
+    askConfirm({
+      title: 'Reset Tanda Soal?',
+      message: 'Semua tanda "Sudah Digunakan" akan dihapus sehingga seluruh soal kembali berstatus belum digunakan.',
+      confirmLabel: 'Ya, Reset Tanda',
+      variant: 'amber',
+      onConfirm: () => {
+        socket.emit('admin:resetUsedQuestions');
+        notify('info', 'Tanda soal telah direset.');
+      }
+    });
   };
   const handleSetQuestion = (q: Question | null) => {
     if (q) {
@@ -450,35 +512,56 @@ export default function Admin() {
                   </div>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {groups.map(g => (
-                    <div key={g.id} className="bg-white p-3 rounded-xl border border-yellow-200 shadow-sm flex flex-col justify-between">
-                      <div className="flex justify-between items-center mb-1.5">
-                        <span className="text-xs font-bold text-slate-800 truncate">{g.name}</span>
-                        <span className="text-[11px] font-mono font-bold text-slate-400">Total: {g.score}</span>
+                  {groups.map(g => {
+                    const currentBet = betAmounts[g.id] ?? (gameState.groupBets?.[g.id] ?? 0);
+                    const saveBet = () => {
+                      const val = Math.max(0, Number(currentBet) || 0);
+                      socket.emit('admin:setGroupBet', { groupId: g.id, bet: val });
+                      setSavedBetGroupId(g.id);
+                      setTimeout(() => setSavedBetGroupId(prev => (prev === g.id ? null : prev)), 1500);
+                      notify('success', `Taruhan ${g.name} disimpan: ${val} pt`);
+                    };
+                    return (
+                      <div key={g.id} className="bg-white p-3 rounded-xl border border-yellow-200 shadow-sm flex flex-col justify-between">
+                        <div className="flex justify-between items-center mb-1.5">
+                          <span className="text-xs font-bold text-slate-800 truncate">{g.name}</span>
+                          <span className="text-[11px] font-mono font-bold text-slate-400">Total: {g.score}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min={0}
+                            step={10}
+                            placeholder="Taruhan"
+                            value={currentBet}
+                            onChange={(e) => {
+                              const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                              setBetAmounts(prev => ({ ...prev, [g.id]: val }));
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                saveBet();
+                              }
+                            }}
+                            className="w-full text-xs font-mono font-bold border border-slate-300 rounded px-2 py-1 focus:ring-1 focus:ring-yellow-500"
+                          />
+                          <button
+                            type="button"
+                            onClick={saveBet}
+                            className={cn(
+                              "px-2 py-1 text-xs font-bold rounded shrink-0 shadow-sm cursor-pointer transition-colors",
+                              savedBetGroupId === g.id
+                                ? "bg-emerald-600 text-white"
+                                : "bg-yellow-500 hover:bg-yellow-600 text-slate-950"
+                            )}
+                          >
+                            {savedBetGroupId === g.id ? 'Tersimpan' : 'Simpan'}
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="number"
-                          placeholder="Taruhan"
-                          defaultValue={gameState.groupBets?.[g.id] || 0}
-                          onChange={(e) => {
-                            const val = parseInt(e.target.value) || 0;
-                            setBetAmounts(prev => ({ ...prev, [g.id]: val }));
-                          }}
-                          className="w-full text-xs font-mono font-bold border border-slate-300 rounded px-2 py-1 focus:ring-1 focus:ring-yellow-500"
-                        />
-                        <button
-                          onClick={() => {
-                            const val = betAmounts[g.id] !== undefined ? betAmounts[g.id] : (gameState.groupBets?.[g.id] || 0);
-                            socket.emit('admin:setGroupBet', { groupId: g.id, bet: val });
-                          }}
-                          className="px-2 py-1 bg-yellow-500 hover:bg-yellow-600 text-slate-950 text-xs font-bold rounded shrink-0 shadow-sm"
-                        >
-                          Simpan
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -582,10 +665,18 @@ export default function Admin() {
                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">Skor Berjalan</h3>
                    {groups.length > 0 && (
                      <button
+                       type="button"
                        onClick={() => {
-                         if (confirm('Setel ulang skor SEMUA kelompok menjadi 0? Tindakan ini biasanya dilakukan saat memulai babak baru.')) {
-                           socket.emit('admin:updateGroups', groups.map(g => ({ ...g, score: 0 })));
-                         }
+                         askConfirm({
+                           title: 'Reset Semua Skor ke 0?',
+                           message: 'Skor seluruh kelompok akan disetel ulang menjadi 0. Biasanya dilakukan saat memulai babak baru.',
+                           confirmLabel: 'Reset Skor ke 0',
+                           variant: 'danger',
+                           onConfirm: () => {
+                             socket.emit('admin:updateGroups', groups.map(g => ({ ...g, score: 0 })));
+                             notify('info', 'Skor semua kelompok telah direset ke 0.');
+                           }
+                         });
                        }}
                        className="text-[10px] font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded border border-rose-200 transition-colors cursor-pointer"
                        title="Reset skor semua kelompok ke 0"
@@ -603,14 +694,24 @@ export default function Admin() {
                        <span className="font-semibold text-slate-700 truncate max-w-[110px]">{g.name}</span>
                        <div className="flex items-center space-x-2.5">
                          <button
+                           type="button"
                            onClick={() => {
-                             const input = prompt(`Masukkan nilai skor baru untuk ${g.name}:`, g.score.toString());
-                             if (input !== null) {
-                               const parsed = parseInt(input);
-                               if (!isNaN(parsed)) {
-                                 socket.emit('admin:updateScore', { groupId: g.id, delta: parsed - g.score });
+                             askPrompt({
+                               title: 'Ubah Skor Manual',
+                               label: `Masukkan nilai skor baru untuk ${g.name}:`,
+                               initialValue: g.score.toString(),
+                               inputType: 'number',
+                               confirmLabel: 'Simpan Skor',
+                               onSubmit: (input) => {
+                                 const parsed = parseInt(input, 10);
+                                 if (!isNaN(parsed)) {
+                                   socket.emit('admin:updateScore', { groupId: g.id, delta: parsed - g.score });
+                                   notify('success', `Skor ${g.name} diperbarui menjadi ${parsed}`);
+                                 } else {
+                                   notify('error', 'Masukkan angka skor yang valid.');
+                                 }
                                }
-                             }
+                             });
                            }}
                            className="font-mono font-bold text-lg hover:text-blue-600 hover:underline cursor-pointer"
                            title="Klik untuk ubah angka skor secara manual"
@@ -1179,13 +1280,173 @@ export default function Admin() {
         )}
         
         {activeTab === 'questions' && (
-           <QuestionBankManager questions={questions} usedQuestionIds={usedQuestionIds} />
+           <QuestionBankManager
+             questions={questions}
+             usedQuestionIds={usedQuestionIds}
+             notify={notify}
+             askConfirm={askConfirm}
+           />
         )}
         
         {activeTab === 'groups' && (
-           <GroupManager groups={groups} />
+           <GroupManager
+             groups={groups}
+             notify={notify}
+             askConfirm={askConfirm}
+             askPrompt={askPrompt}
+           />
         )}
       </main>
+
+      {/* In-App Toast Notifications */}
+      <div className="fixed top-4 right-4 z-[70] flex flex-col gap-2 max-w-sm pointer-events-none">
+        {toasts.map(t => (
+          <div
+            key={t.id}
+            className={cn(
+              "pointer-events-auto px-4 py-3 rounded-xl shadow-lg border flex items-center justify-between gap-3 text-xs font-bold backdrop-blur-md",
+              t.type === 'success'
+                ? "bg-emerald-600 text-white border-emerald-500"
+                : t.type === 'error'
+                ? "bg-rose-600 text-white border-rose-500"
+                : "bg-slate-900 text-white border-slate-700"
+            )}
+          >
+            <div className="flex items-center gap-2">
+              {t.type === 'success' ? (
+                <CheckCircle size={16} className="shrink-0" />
+              ) : t.type === 'error' ? (
+                <AlertTriangle size={16} className="shrink-0" />
+              ) : (
+                <Sparkles size={16} className="shrink-0" />
+              )}
+              <span>{t.text}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToasts(prev => prev.filter(item => item.id !== t.id))}
+              className="opacity-75 hover:opacity-100 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* In-App Confirmation Modal (Safe in iFrame) */}
+      {confirmDialog && (
+        <div
+          data-admin-modal="true"
+          className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div
+                className={cn(
+                  "p-2.5 rounded-xl shrink-0",
+                  confirmDialog.variant === 'danger'
+                    ? "bg-rose-100 text-rose-600"
+                    : confirmDialog.variant === 'amber'
+                    ? "bg-amber-100 text-amber-600"
+                    : "bg-blue-100 text-blue-600"
+                )}
+              >
+                <AlertTriangle size={20} />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">{confirmDialog.title}</h3>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">{confirmDialog.message}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDialog(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              >
+                {confirmDialog.cancelLabel || 'Batal'}
+              </button>
+              {confirmDialog.secondaryLabel && confirmDialog.onSecondary && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const fn = confirmDialog.onSecondary;
+                    setConfirmDialog(null);
+                    fn?.();
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 cursor-pointer"
+                >
+                  {confirmDialog.secondaryLabel}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const fn = confirmDialog.onConfirm;
+                  setConfirmDialog(null);
+                  fn();
+                }}
+                className={cn(
+                  "px-4 py-2 rounded-xl text-xs font-bold text-white cursor-pointer",
+                  confirmDialog.variant === 'danger'
+                    ? "bg-rose-600 hover:bg-rose-700"
+                    : confirmDialog.variant === 'amber'
+                    ? "bg-amber-600 hover:bg-amber-700"
+                    : "bg-blue-600 hover:bg-blue-700"
+                )}
+              >
+                {confirmDialog.confirmLabel || 'Ya, Lanjutkan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* In-App Prompt Modal (Safe in iFrame) */}
+      {promptDialog && (
+        <div
+          data-admin-modal="true"
+          className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fn = promptDialog.onSubmit;
+              const val = promptValue;
+              setPromptDialog(null);
+              fn(val);
+            }}
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 space-y-4"
+          >
+            <h3 className="text-base font-bold text-slate-900">{promptDialog.title}</h3>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5">{promptDialog.label}</label>
+              <input
+                type={promptDialog.inputType || 'text'}
+                value={promptValue}
+                onChange={(e) => setPromptValue(e.target.value)}
+                autoFocus
+                className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPromptDialog(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+              >
+                {promptDialog.confirmLabel || 'Simpan'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
@@ -1201,10 +1462,20 @@ function UsersIcon(props: any) {
   )
 }
 
-function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Question[]; usedQuestionIds?: string[] }) {
+function QuestionBankManager({
+  questions,
+  usedQuestionIds = [],
+  notify,
+  askConfirm
+}: {
+  questions: Question[];
+  usedQuestionIds?: string[];
+  notify: (type: ToastMessage['type'], text: string) => void;
+  askConfirm: (config: ConfirmDialogConfig) => void;
+}) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { roomId } = useParams<{ roomId: string }>();
   const [editingQuestion, setEditingQuestion] = useState<Partial<Question> | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [searchBankQuery, setSearchBankQuery] = useState('');
   const [filterType, setFilterType] = useState('All');
@@ -1243,81 +1514,125 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
     : filteredBankQuestions.slice((activePage - 1) * pageSize, activePage * pageSize);
 
   const handleClearAllQuestions = () => {
-    if (confirm('PERINGATAN: Apakah Anda yakin ingin MENGHAPUS SEMUA SOAL di bank soal? Tindakan ini tidak dapat dibatalkan.')) {
-      if (confirm('Konfirmasi sekali lagi: Hapus seluruh soal sekarang?')) {
+    askConfirm({
+      title: 'Hapus Semua Soal?',
+      message: `Seluruh soal (${questions.length} soal) di bank soal akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`,
+      confirmLabel: 'Ya, Hapus Semua',
+      variant: 'danger',
+      onConfirm: () => {
         socket.emit('admin:updateQuestions', []);
+        notify('info', 'Seluruh soal di bank soal telah dihapus.');
       }
-    }
+    });
   };
 
   const handleLoadDefaultQuestions = () => {
-    if (confirm('Muat bank soal lengkap untuk 10-12 kelompok (87 soal: 12 Amplop Wajib A–L berjenjang Menengah–Susah @3 soal, 12 Lempar Nalar, 15 Rebutan Jebakan, 12 Pilihan Ganda Taruhan Poin, 6 Clue, dan 6 Audio)?')) {
-      socket.emit('admin:updateQuestions', DEFAULT_QUESTIONS.map(q => ({ ...q })));
-      socket.emit('admin:resetUsedQuestions');
-    }
+    askConfirm({
+      title: 'Muat Paket 87 Soal Lengkap?',
+      message: 'Bank soal saat ini akan diganti dengan paket 87 soal (12 Amplop Wajib A–L berjenjang Menengah–Susah @3 soal, 12 Lempar Nalar, 15 Rebutan Jebakan, 12 Pilihan Ganda Taruhan Poin, 6 Clue, dan 6 Audio).',
+      confirmLabel: 'Muat 87 Soal',
+      variant: 'primary',
+      onConfirm: () => {
+        socket.emit('admin:updateQuestions', DEFAULT_QUESTIONS.map(q => ({ ...q })));
+        socket.emit('admin:resetUsedQuestions');
+        notify('success', 'Paket 87 soal lengkap berhasil dimuat!');
+      }
+    });
   };
 
   const handleResetUsedStatus = () => {
-    if (confirm('Reset semua status tanda digunakan agar semua soal bisa dimainkan kembali dari awal?')) {
-      socket.emit('admin:resetUsedQuestions');
-    }
+    askConfirm({
+      title: 'Reset Tanda Soal?',
+      message: 'Reset semua tanda "Sudah Digunakan" agar seluruh soal dapat dimainkan kembali dari awal?',
+      confirmLabel: 'Ya, Reset',
+      variant: 'amber',
+      onConfirm: () => {
+        socket.emit('admin:resetUsedQuestions');
+        notify('info', 'Status tanda soal berhasil direset.');
+      }
+    });
   };
 
   const handleExport = async () => {
-    const XLSX = await import('xlsx');
-    const workbook = XLSX.utils.book_new();
-    const types = ['wajib', 'lempar', 'rebutan', 'pilihan_ganda', 'clue', 'audio'];
-    const sheetNames: Record<string, string> = {
-      'wajib': 'Soal Wajib',
-      'lempar': 'Soal Lempar',
-      'rebutan': 'Soal Rebutan',
-      'pilihan_ganda': 'Pilihan Ganda',
-      'clue': 'Tebak Clue',
-      'audio': 'Soal Audio'
-    };
-    
-    types.forEach(type => {
-      const filtered = questions.filter(q => q.type.toLowerCase() === type);
-      const data = filtered.map((q, index) => ({
+    setIsExporting(true);
+    try {
+      const XLSX = await import('xlsx');
+      const { saveAs } = await import('file-saver');
+      const workbook = XLSX.utils.book_new();
+      const types = ['wajib', 'lempar', 'rebutan', 'pilihan_ganda', 'clue', 'audio'];
+      const sheetNames: Record<string, string> = {
+        'wajib': 'Soal Wajib',
+        'lempar': 'Soal Lempar',
+        'rebutan': 'Soal Rebutan',
+        'pilihan_ganda': 'Pilihan Ganda',
+        'clue': 'Tebak Clue',
+        'audio': 'Soal Audio'
+      };
+
+      const mapRow = (q: Question, index: number) => ({
         No: index + 1,
         ID: q.id,
         Tipe: q.type,
         Paket: q.packet || '',
-        Kategori: q.category,
+        Kategori: q.category || 'Umum',
         Soal: q.text,
         Jawaban: q.answer,
         Poin: q.points,
         Opsi: q.options ? q.options.join(' | ') : '',
         KunciOpsi: q.correctOption || '',
         Clue: q.clues ? q.clues.join(' | ') : '',
+        AudioUrl: q.audioUrl || '',
         GambarSoal: q.questionImage || '',
         GambarJawaban: q.answerImage || ''
-      }));
+      });
 
-      // If empty, create a template
-      if (data.length === 0) {
-        data.push({
-          No: 1,
-          ID: `q_template_${type}`,
-          Tipe: type as any,
-          Paket: type === 'wajib' ? 'Amplop A' : '',
-          Kategori: 'Aqidah & Tauhid',
-          Soal: `Contoh soal ${type}...`,
-          Jawaban: 'Jawaban contoh',
-          Poin: 100,
-          Opsi: type === 'pilihan_ganda' ? 'A. Pilihan 1 | B. Pilihan 2 | C. Pilihan 3 | D. Pilihan 4' : '',
-          KunciOpsi: type === 'pilihan_ganda' ? 'A' : '',
-          Clue: type === 'clue' ? 'Clue 1: ... | Clue 2: ... | Clue 3: ... | Clue 4: ...' : '',
-          GambarSoal: '',
-          GambarJawaban: ''
-        });
+      types.forEach(type => {
+        const filtered = questions.filter(q => (q.type || '').toLowerCase() === type);
+        const data = filtered.map(mapRow);
+
+        // If empty, create a ready-to-fill template row
+        if (data.length === 0) {
+          data.push({
+            No: 1,
+            ID: `q_template_${type}`,
+            Tipe: type as any,
+            Paket: type === 'wajib' ? 'Amplop A' : '',
+            Kategori: 'Aqidah & Tauhid',
+            Soal: `Contoh soal ${type}...`,
+            Jawaban: 'Jawaban contoh',
+            Poin: 100,
+            Opsi: type === 'pilihan_ganda' ? 'A. Pilihan 1 | B. Pilihan 2 | C. Pilihan 3 | D. Pilihan 4' : '',
+            KunciOpsi: type === 'pilihan_ganda' ? 'A' : '',
+            Clue: type === 'clue' ? 'Clue 1: ... | Clue 2: ... | Clue 3: ... | Clue 4: ...' : '',
+            AudioUrl: '',
+            GambarSoal: '',
+            GambarJawaban: ''
+          });
+        }
+
+        const worksheet = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(workbook, worksheet, sheetNames[type]);
+      });
+
+      // Preserve any custom-typed questions (e.g. 'gambar') in an extra sheet if present
+      const extraQuestions = questions.filter(q => !types.includes((q.type || '').toLowerCase()));
+      if (extraQuestions.length > 0) {
+        const extraSheet = XLSX.utils.json_to_sheet(extraQuestions.map(mapRow));
+        XLSX.utils.book_append_sheet(workbook, extraSheet, 'Soal Lainnya');
       }
 
-      const worksheet = XLSX.utils.json_to_sheet(data);
-      XLSX.utils.book_append_sheet(workbook, worksheet, sheetNames[type]);
-    });
-
-    XLSX.writeFile(workbook, "Bank_Soal_Cerdas_Cermat.xlsx");
+      const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+      const blob = new Blob([wbout], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+      saveAs(blob, 'Bank_Soal_Cerdas_Cermat.xlsx');
+      notify('success', `Berhasil mengekspor ${questions.length} soal ke Excel!`);
+    } catch (err) {
+      console.error('Export Excel error:', err);
+      notify('error', 'Gagal mengekspor file Excel. Silakan coba lagi.');
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1344,18 +1659,20 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
           else if (sName.includes('pilihan') || sName.includes('ganda')) defaultType = 'pilihan_ganda';
           else if (sName.includes('clue')) defaultType = 'clue';
           else if (sName.includes('audio') || sName.includes('ayat')) defaultType = 'audio';
+          else if (sName.includes('gambar')) defaultType = 'gambar';
 
           const newQuestions: Question[] = jsonData.map((row: any, i: number) => ({
-            id: row.ID && String(row.ID).trim() !== '' ? String(row.ID) : `q${Date.now()}_${sheetName.replace(/\s+/g, '')}_${i}`,
+            id: row.ID && String(row.ID).trim() !== '' ? String(row.ID).trim() : `q${Date.now()}_${sheetName.replace(/\s+/g, '')}_${i}`,
             type: (row.Tipe ? String(row.Tipe).toLowerCase().trim() : defaultType) as any,
             packet: (row.Paket || row.Amplop) ? String(row.Paket || row.Amplop).trim() : undefined,
-            category: String(row.Kategori || 'Umum'),
-            text: String(row.Soal || ''),
-            answer: String(row.Jawaban || ''),
-            points: Number(row.Poin || 100),
+            category: String(row.Kategori || 'Umum').trim(),
+            text: String(row.Soal || '').trim(),
+            answer: String(row.Jawaban || '').trim(),
+            points: Number(row.Poin) > 0 ? Number(row.Poin) : 100,
             options: row.Opsi ? String(row.Opsi).split('|').map((s: string) => s.trim()).filter(Boolean) : undefined,
             correctOption: row.KunciOpsi ? String(row.KunciOpsi).trim().toUpperCase() : undefined,
             clues: row.Clue ? String(row.Clue).split('|').map((s: string) => s.trim()).filter(Boolean) : undefined,
+            audioUrl: row.AudioUrl ? String(row.AudioUrl).trim() : undefined,
             questionImage: row.GambarSoal ? formatImageUrl(String(row.GambarSoal)) : undefined,
             answerImage: row.GambarJawaban ? formatImageUrl(String(row.GambarJawaban)) : undefined
           })).filter((q: Question) => q.text.trim() !== '' && !q.id.includes('q_template'));
@@ -1364,22 +1681,31 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
         });
 
         if (allNewQuestions.length > 0) {
-          if (confirm(`Ditemukan ${allNewQuestions.length} soal dari file Excel. Apakah Anda ingin menggabungkannya dengan soal saat ini? (Batal = Timpa semua)`)) {
-             socket.emit('admin:updateQuestions', [...questions, ...allNewQuestions]);
-             alert('Bank soal berhasil ditambahkan!');
-          } else {
-             socket.emit('admin:updateQuestions', allNewQuestions);
-             alert('Bank soal berhasil diganti!');
-          }
+          askConfirm({
+            title: 'Import Soal dari Excel',
+            message: `Ditemukan ${allNewQuestions.length} soal valid dari file Excel. Pilih apakah ingin digabung dengan bank soal saat ini atau menimpa semuanya.`,
+            confirmLabel: `Gabung (+${allNewQuestions.length} Soal)`,
+            secondaryLabel: 'Timpa Semua',
+            variant: 'primary',
+            onConfirm: () => {
+              socket.emit('admin:updateQuestions', [...questions, ...allNewQuestions]);
+              notify('success', `${allNewQuestions.length} soal berhasil ditambahkan ke bank soal!`);
+            },
+            onSecondary: () => {
+              socket.emit('admin:updateQuestions', allNewQuestions);
+              socket.emit('admin:resetUsedQuestions');
+              notify('success', `Bank soal berhasil diganti dengan ${allNewQuestions.length} soal baru!`);
+            }
+          });
         } else {
-          alert('Tidak ditemukan data soal yang valid dalam file Excel.');
+          notify('error', 'Tidak ditemukan data soal yang valid dalam file Excel.');
         }
       } catch (err) {
         console.error(err);
-        alert('Gagal membaca file Excel. Pastikan formatnya benar.');
+        notify('error', 'Gagal membaca file Excel. Pastikan format kolom dan ekstensi (.xlsx/.xls/.csv) benar.');
       }
       
-      // Reset input
+      // Reset input so the same file can be re-imported if needed
       if (fileInputRef.current) {
          fileInputRef.current.value = '';
       }
@@ -1388,24 +1714,40 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
   };
 
   const handleDelete = (id: string) => {
-    if(confirm('Yakin ingin menghapus soal ini?')) {
-      socket.emit('admin:updateQuestions', questions.filter(q => q.id !== id));
-    }
+    askConfirm({
+      title: 'Hapus Soal?',
+      message: 'Yakin ingin menghapus butir soal ini dari bank soal?',
+      confirmLabel: 'Hapus',
+      variant: 'danger',
+      onConfirm: () => {
+        socket.emit('admin:updateQuestions', questions.filter(q => q.id !== id));
+        notify('info', 'Soal berhasil dihapus.');
+      }
+    });
   };
 
   const handleSaveQuestion = () => {
-    if(!editingQuestion?.text || !editingQuestion?.answer) {
-       alert("Soal dan Jawaban wajib diisi!");
+    if (!editingQuestion?.text?.trim() || !editingQuestion?.answer?.trim()) {
+       notify('error', 'Teks soal dan kunci jawaban wajib diisi!');
        return;
     }
+
+    const cleanedQuestion: Partial<Question> = {
+      ...editingQuestion,
+      text: editingQuestion.text.trim(),
+      answer: editingQuestion.answer.trim(),
+      category: editingQuestion.category?.trim() || 'Umum',
+      type: editingQuestion.type || 'wajib',
+      points: typeof editingQuestion.points === 'number' ? editingQuestion.points : 100
+    };
     
-    if(editingQuestion.id) {
-       // update
-       socket.emit('admin:updateQuestions', questions.map(q => q.id === editingQuestion.id ? editingQuestion as Question : q));
+    if (cleanedQuestion.id) {
+       socket.emit('admin:updateQuestions', questions.map(q => q.id === cleanedQuestion.id ? cleanedQuestion as Question : q));
+       notify('success', 'Perubahan soal berhasil disimpan!');
     } else {
-       // add new
-       const newQ = { ...editingQuestion, id: `q${Date.now()}` } as Question;
+       const newQ = { ...cleanedQuestion, id: `q${Date.now()}` } as Question;
        socket.emit('admin:updateQuestions', [...questions, newQ]);
+       notify('success', 'Soal baru berhasil ditambahkan!');
     }
     setEditingQuestion(null);
   };
@@ -1416,8 +1758,11 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
       try {
         const base64 = await compressImage(file, 800);
         setEditingQuestion(prev => prev ? { ...prev, [field]: base64 } : null);
-      } catch (err) {
-        alert("Gagal memproses gambar");
+        notify('success', 'Gambar berhasil dimuat dan dikompres.');
+      } catch {
+        notify('error', 'Gagal memproses file gambar.');
+      } finally {
+        e.target.value = '';
       }
     }
   };
@@ -1425,7 +1770,7 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
   return (
     <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-8 relative">
       {editingQuestion && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div data-admin-modal="true" className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6">
             <h3 className="text-xl font-bold mb-4">{editingQuestion.id ? 'Edit Soal' : 'Tambah Soal Baru'}</h3>
             <div className="space-y-4">
@@ -1521,16 +1866,41 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
 
                {/* Pilihan Ganda Form Fields */}
                {editingQuestion.type === 'pilihan_ganda' && (
-                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                     Opsi Jawaban (A, B, C, D)
-                   </label>
+                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                   <div className="flex flex-wrap items-center justify-between gap-2">
+                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                       Opsi Jawaban (A, B, C, D)
+                     </label>
+                     <div className="flex items-center gap-1.5">
+                       <span className="text-[11px] font-bold text-slate-500">Kunci Opsi:</span>
+                       {['A', 'B', 'C', 'D'].map(letter => (
+                         <button
+                           key={letter}
+                           type="button"
+                           onClick={() => setEditingQuestion({ ...editingQuestion, correctOption: letter })}
+                           className={cn(
+                             "w-7 h-7 rounded-lg text-xs font-bold border transition-colors cursor-pointer",
+                             editingQuestion.correctOption === letter
+                               ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                               : "bg-white text-slate-600 border-slate-300 hover:bg-slate-100"
+                           )}
+                         >
+                           {letter}
+                         </button>
+                       ))}
+                     </div>
+                   </div>
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                      {['A', 'B', 'C', 'D'].map((letter, idx) => {
                        const currentVal = editingQuestion.options?.[idx] || '';
                        return (
                          <div key={letter} className="flex items-center gap-2">
-                           <span className="w-6 font-bold text-xs text-slate-500">{letter}.</span>
+                           <span className={cn(
+                             "w-6 font-bold text-xs",
+                             editingQuestion.correctOption === letter ? "text-emerald-600" : "text-slate-500"
+                           )}>
+                             {letter}.
+                           </span>
                            <input
                              type="text"
                              placeholder={`Pilihan ${letter}...`}
@@ -1724,14 +2094,20 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
             ref={fileInputRef}
             onChange={handleImport}
           />
-          <button onClick={() => setEditingQuestion({ type: 'wajib', points: 100 })} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm flex items-center space-x-2 shadow-xs cursor-pointer">
+          <button type="button" onClick={() => setEditingQuestion({ type: 'wajib', points: 100, category: 'Aqidah & Tauhid' })} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm flex items-center space-x-2 shadow-xs cursor-pointer">
             <Plus size={16} /> <span>Tambah Manual</span>
           </button>
-          <button onClick={() => fileInputRef.current?.click()} className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium text-sm flex items-center space-x-2 cursor-pointer">
+          <button type="button" onClick={() => fileInputRef.current?.click()} className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium text-sm flex items-center space-x-2 cursor-pointer">
             <Upload size={16} /> <span>Import</span>
           </button>
-          <button onClick={handleExport} className="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 px-4 py-2 rounded-lg font-medium text-sm flex items-center space-x-2 cursor-pointer">
-            <Download size={16} /> <span>Export</span>
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={isExporting}
+            className="bg-emerald-100 hover:bg-emerald-200 disabled:opacity-60 text-emerald-700 px-4 py-2 rounded-lg font-medium text-sm flex items-center space-x-2 cursor-pointer"
+          >
+            {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+            <span>{isExporting ? 'Mengekspor...' : 'Export'}</span>
           </button>
           <button 
             type="button" 
@@ -1810,14 +2186,14 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
           </div>
 
           <div className="bg-amber-100/60 p-2.5 rounded-lg text-[11px] text-amber-900 font-medium">
-            💡 <b>Urutan Kolom File Excel:</b> No | ID | Tipe (wajib/lempar/rebutan/pilihan_ganda/clue/audio) | Kategori | Soal | Jawaban | Poin | GambarSoal | GambarJawaban
+            💡 <b>Urutan Kolom File Excel:</b> No | ID | Tipe (wajib/lempar/rebutan/pilihan_ganda/clue/audio) | Paket | Kategori | Soal | Jawaban | Poin | Opsi | KunciOpsi | Clue | AudioUrl | GambarSoal | GambarJawaban
           </div>
         </div>
       )}
 
       {/* Search, Filter & Pagination Bar */}
       <div className="mb-4 bg-slate-50 p-3 rounded-2xl border border-slate-200">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           {/* Search */}
           <div className="relative sm:col-span-2">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -1833,6 +2209,7 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
             />
             {searchBankQuery && (
               <button
+                type="button"
                 onClick={() => {
                   setSearchBankQuery('');
                   setCurrentPage(1);
@@ -1861,6 +2238,23 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
               <option value="pilihan_ganda">Pilihan Ganda</option>
               <option value="clue">Tebak Clue</option>
               <option value="audio">Audio / Sambung Ayat</option>
+            </select>
+          </div>
+
+          {/* Kategori */}
+          <div>
+            <select
+              value={filterCategory}
+              onChange={(e) => {
+                setFilterCategory(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full text-xs border border-slate-200 rounded-xl px-2.5 py-2 bg-white text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+            >
+              <option value="All">Semua Kategori</option>
+              {availableBankCategories.map(cat => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
             </select>
           </div>
 
@@ -1912,6 +2306,26 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
               <option value={100}>100 soal / hal</option>
               <option value={0}>Tampilkan Semua</option>
             </select>
+          </div>
+
+          {/* Reset Filter */}
+          <div>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchBankQuery('');
+                setFilterType('All');
+                setFilterPacket('All');
+                setFilterCategory('All');
+                setFilterStatus('All');
+                setCurrentPage(1);
+              }}
+              disabled={!searchBankQuery && filterType === 'All' && filterPacket === 'All' && filterCategory === 'All' && filterStatus === 'All'}
+              className="w-full text-xs border border-slate-200 rounded-xl px-2.5 py-2 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-600 font-semibold cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <RotateCcw size={12} />
+              <span>Reset Filter</span>
+            </button>
           </div>
         </div>
       </div>
@@ -2024,12 +2438,25 @@ function QuestionBankManager({ questions, usedQuestionIds = [] }: { questions: Q
     </div>
   );
 }
-function GroupManager({ groups }: { groups: Group[] }) {
+function GroupManager({
+  groups,
+  notify,
+  askConfirm,
+  askPrompt
+}: {
+  groups: Group[];
+  notify: (type: ToastMessage['type'], text: string) => void;
+  askConfirm: (config: ConfirmDialogConfig) => void;
+  askPrompt: (config: PromptDialogConfig) => void;
+}) {
   const [newGroupName, setNewGroupName] = useState('');
 
   const handleAddGroup = () => {
     if (!newGroupName.trim()) return;
-    if (groups.length >= 15) return alert('Maksimal 15 kelompok!');
+    if (groups.length >= 15) {
+      notify('error', 'Maksimal 15 kelompok!');
+      return;
+    }
     
     const newGroup: Group = {
       id: `g${Date.now()}`,
@@ -2038,31 +2465,55 @@ function GroupManager({ groups }: { groups: Group[] }) {
     };
     
     socket.emit('admin:updateGroups', [...groups, newGroup]);
+    notify('success', `${newGroup.name} berhasil ditambahkan.`);
     setNewGroupName('');
   };
 
   const handleRenameGroup = (id: string, currentName: string) => {
-    const newName = prompt('Ubah nama kelompok:', currentName);
-    if (newName && newName.trim() && newName.trim() !== currentName) {
-      socket.emit('admin:updateGroups', groups.map(g => g.id === id ? { ...g, name: newName.trim() } : g));
-    }
+    askPrompt({
+      title: 'Ubah Nama Kelompok',
+      label: 'Masukkan nama kelompok baru:',
+      initialValue: currentName,
+      inputType: 'text',
+      confirmLabel: 'Simpan Nama',
+      onSubmit: (newName) => {
+        if (newName && newName.trim() && newName.trim() !== currentName) {
+          socket.emit('admin:updateGroups', groups.map(g => g.id === id ? { ...g, name: newName.trim() } : g));
+          notify('success', `Nama kelompok diubah menjadi "${newName.trim()}".`);
+        }
+      }
+    });
   };
 
-  const handleDeleteGroup = (id: string) => {
-    if (confirm('Yakin ingin menghapus kelompok ini?')) {
-      socket.emit('admin:updateGroups', groups.filter(g => g.id !== id));
-    }
+  const handleDeleteGroup = (id: string, name: string) => {
+    askConfirm({
+      title: 'Hapus Kelompok?',
+      message: `Yakin ingin menghapus "${name}" dari daftar peserta?`,
+      confirmLabel: 'Hapus',
+      variant: 'danger',
+      onConfirm: () => {
+        socket.emit('admin:updateGroups', groups.filter(g => g.id !== id));
+        notify('info', `Kelompok "${name}" telah dihapus.`);
+      }
+    });
   };
 
   const handlePresetGroups = (count: number) => {
-    if (confirm(`Atur daftar peserta menjadi ${count} kelompok (Kelompok 1 s.d. Kelompok ${count}) dengan skor awal 0?`)) {
-      const preset: Group[] = Array.from({ length: count }, (_, i) => ({
-        id: `g${i + 1}`,
-        name: `Kelompok ${i + 1}`,
-        score: 0
-      }));
-      socket.emit('admin:updateGroups', preset);
-    }
+    askConfirm({
+      title: `Preset ${count} Kelompok`,
+      message: `Atur daftar peserta menjadi ${count} kelompok (Kelompok 1 s.d. Kelompok ${count}) dengan skor awal 0?`,
+      confirmLabel: `Terapkan ${count} Kelompok`,
+      variant: 'primary',
+      onConfirm: () => {
+        const preset: Group[] = Array.from({ length: count }, (_, i) => ({
+          id: `g${i + 1}`,
+          name: `Kelompok ${i + 1}`,
+          score: 0
+        }));
+        socket.emit('admin:updateGroups', preset);
+        notify('success', `Daftar peserta diatur menjadi ${count} kelompok.`);
+      }
+    });
   };
 
   return (
@@ -2074,12 +2525,14 @@ function GroupManager({ groups }: { groups: Group[] }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => handlePresetGroups(10)}
             className="text-xs font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg border border-blue-200 transition-colors cursor-pointer"
           >
             Preset 10 Kelompok
           </button>
           <button
+            type="button"
             onClick={() => handlePresetGroups(12)}
             className="text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition-colors cursor-pointer"
           >
@@ -2087,10 +2540,18 @@ function GroupManager({ groups }: { groups: Group[] }) {
           </button>
           {groups.length > 0 && (
             <button
+              type="button"
               onClick={() => {
-                if (confirm('Setel ulang skor SEMUA kelompok menjadi 0?')) {
-                  socket.emit('admin:updateGroups', groups.map(g => ({ ...g, score: 0 })));
-                }
+                askConfirm({
+                  title: 'Reset Skor ke 0?',
+                  message: 'Setel ulang skor SEMUA kelompok menjadi 0?',
+                  confirmLabel: 'Reset Skor ke 0',
+                  variant: 'danger',
+                  onConfirm: () => {
+                    socket.emit('admin:updateGroups', groups.map(g => ({ ...g, score: 0 })));
+                    notify('info', 'Skor semua kelompok telah direset ke 0.');
+                  }
+                });
               }}
               className="text-xs font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg border border-rose-200 transition-colors cursor-pointer"
             >
@@ -2140,8 +2601,9 @@ function GroupManager({ groups }: { groups: Group[] }) {
                      <Edit2 size={16}/>
                   </button>
                   <button 
-                    onClick={() => handleDeleteGroup(g.id)} 
-                    className="p-2 text-slate-400 hover:text-red-500 bg-slate-50 hover:bg-red-50 rounded-lg transition-colors"
+                    type="button"
+                    onClick={() => handleDeleteGroup(g.id, g.name)} 
+                    className="p-2 text-slate-400 hover:text-red-500 bg-slate-50 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                     title="Hapus kelompok"
                   >
                      <Trash2 size={16}/>

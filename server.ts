@@ -147,6 +147,16 @@ async function startServer() {
       if (!currentRoom) return;
       const gameState = getGameState(currentRoom);
       gameState.groups = groups;
+      const validIds = new Set((Array.isArray(groups) ? groups : []).map((g: any) => g.id));
+      if (gameState.activeTurnGroupId && !validIds.has(gameState.activeTurnGroupId)) {
+        gameState.activeTurnGroupId = null;
+      }
+      if (gameState.buzzedGroupId && !validIds.has(gameState.buzzedGroupId)) {
+        gameState.buzzedGroupId = null;
+      }
+      if (Array.isArray(gameState.passedGroupIds)) {
+        gameState.passedGroupIds = gameState.passedGroupIds.filter((id: string) => validIds.has(id));
+      }
       io.to(currentRoom).emit('gameState', gameState);
     });
 
@@ -179,6 +189,8 @@ async function startServer() {
       }
       gameState.activeQuestion = q;
       gameState.buzzedGroupId = null;
+      gameState.passedGroupIds = [];
+      gameState.activeClueIndex = 0;
       gameState.timer = q ? dur : 0; 
       gameState.buzzerEnabled = false;
       gameState.revealAnswer = false;
@@ -451,7 +463,8 @@ async function startServer() {
     socket.on('admin:nextClue', () => {
       if (!currentRoom) return;
       const gameState = getGameState(currentRoom);
-      gameState.activeClueIndex = (gameState.activeClueIndex || 0) + 1;
+      const maxClueIdx = Math.max(0, (gameState.activeQuestion?.clues?.length || 1) - 1);
+      gameState.activeClueIndex = Math.min(maxClueIdx, (gameState.activeClueIndex || 0) + 1);
       io.to(currentRoom).emit('gameState', gameState);
       io.to(currentRoom).emit('sound', 'clue');
     });
